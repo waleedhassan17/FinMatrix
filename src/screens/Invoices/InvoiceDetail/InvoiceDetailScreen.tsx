@@ -55,16 +55,14 @@ import {
 import { useContactWhatsapp, useWhatsappConnect } from '../../../hooks/useWhatsappConnect';
 import MessageTimeline from '../../../components/shared/messaging/MessageTimeline';
 import SendOnWhatsAppButton, { whatsappDisabledReason } from '../../../components/shared/messaging/SendOnWhatsAppButton';
-import { ActionBar, IconButton } from '../../../components/form/FormUI';
+import { ActionBar } from '../../../components/form/FormUI';
 import { DocLineRow, DocLinesHeader } from '../../../components/transactions/DocLineRow';
 import { maskWhatsapp } from '../../../utils/whatsappPreview';
 import { txnStatusColor } from '../../../components/transactions/txnStatus';
 import { formatCurrency, formatDate, formatQty } from '../../../utils/formatters';
-import {
-  shareInvoicePdf,
-  openWhatsAppChat,
-  sanitizePhoneForWhatsApp,
-} from '../../../utils/invoiceShare';
+import { shareInvoicePdf, openWhatsAppChat, sanitizePhoneForWhatsApp, printInvoicePdf } from '../../../utils/invoiceShare';
+import { SALES_SIZES, type PrintSetup } from '../../../utils/documentPaper';
+import DocumentOutput from '../../../components/shared/DocumentOutput';
 import { useCompanyInfo } from '../../../utils/companyInfo';
 import type { InvoiceStatus, Payment } from '../../../types';
 import type { TransactionsStackParamList } from '../../../navigators/stacks/TransactionsStack';
@@ -225,13 +223,19 @@ const InvoiceDetailScreen: React.FC = () => {
     [dispatch, invoice, connect.enabled],
   );
 
-  const handleSharePdf = useCallback(async () => {
+  const handleSharePdf = useCallback(async (setup?: PrintSetup) => {
     if (!invoice) return;
-    const result = await shareInvoicePdf({ invoice, customer, company: companyInfo });
+    const result = await shareInvoicePdf({ invoice, customer, company: companyInfo, setup });
     if (result.shared && invoice.status === 'draft') {
       await markAsSentOnBackend('share');
     }
-  }, [invoice, customer, markAsSentOnBackend]);
+  }, [invoice, customer, companyInfo, markAsSentOnBackend]);
+
+  // Printing hands the customer a copy but sends nothing: a draft stays a draft.
+  const handlePrintPdf = useCallback(async (setup: PrintSetup) => {
+    if (!invoice) return;
+    await printInvoicePdf({ invoice, customer, company: companyInfo, setup });
+  }, [invoice, customer, companyInfo]);
 
   /**
    * Post a draft to the books without sharing it.
@@ -356,8 +360,16 @@ const InvoiceDetailScreen: React.FC = () => {
   );
 
   // Share is the same icon in the same place on every document.
+  // Share and Print, at any size: full or half page, or an 80 / 58 mm receipt.
   const shareButton = (
-    <IconButton icon="share-2" onPress={handleSharePdf} accessibilityLabel="Share PDF" isLoading={isSending} />
+    <DocumentOutput
+      kind="Invoice"
+      allowed={SALES_SIZES}
+      salesDocument
+      busy={isSending}
+      onShare={handleSharePdf}
+      onPrint={handlePrintPdf}
+    />
   );
 
   // The reminder reaches the customer's chat only with a usable number; when

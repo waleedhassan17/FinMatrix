@@ -4,7 +4,8 @@
 // Professional "send estimate" flow used by the Detail
 // screen. Mirrors invoiceShare.ts architecture.
 
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
+import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as Clipboard from 'expo-clipboard';
 
@@ -13,8 +14,11 @@ import { formatCurrency, formatDate } from './formatters';
 import {
   DEFAULT_COMPANY,
   generateEstimatePdf,
+  estimateWebHtml,
   type CompanyInfo,
 } from './estimatePdf';
+import type { PrintSetup } from './documentPaper';
+import { printGeneratedPdf, showPrintNote } from './sheetPrint';
 import { sanitizePhoneForWhatsApp } from './invoiceShare';
 
 // ─── Public types ────────────────────────────────────
@@ -23,6 +27,8 @@ export interface ShareEstimateOptions {
   estimate: Estimate;
   customer?: Customer | null;
   company?: CompanyInfo;
+  /** The size and sheet to print at. A full page on the company's sheet when not given. */
+  setup?: PrintSetup;
 }
 
 export interface ShareEstimateResult {
@@ -145,6 +151,12 @@ export async function openEstimateWhatsAppChat(args: {
 export async function shareEstimatePdf(
   options: ShareEstimateOptions,
 ): Promise<ShareEstimateResult> {
+  if (Platform.OS === 'web') {
+    // No printToFileAsync on the web: the browser's print dialog, where
+    // "Save as PDF" is the download.
+    await Print.printAsync({ html: estimateWebHtml(options) });
+    return { shared: true, pdfUri: '', filename: '' };
+  }
   const available = await Sharing.isAvailableAsync();
   if (!available) {
     const msg = 'Sharing is not available on this device.';
@@ -158,6 +170,7 @@ export async function shareEstimatePdf(
     const result = await generateEstimatePdf(options);
     pdfUri = result.uri;
     filename = result.filename;
+    void showPrintNote(result.note);
   } catch (err: any) {
     const msg = err?.message || 'Failed to generate estimate PDF.';
     Alert.alert('PDF error', msg);
@@ -174,4 +187,19 @@ export async function shareEstimatePdf(
   } catch (err: any) {
     return { shared: false, pdfUri, filename, reason: err?.message };
   }
+}
+
+// ═══════════════════════════════════════════════════════
+// Print — the system print screen (Android print services, AirPrint)
+// ═══════════════════════════════════════════════════════
+
+/** Print the estimate at the size in `options.setup`. Tells the user when it could not. */
+export async function printEstimatePdf(options: ShareEstimateOptions): Promise<boolean> {
+  const res = await printGeneratedPdf(
+    () => generateEstimatePdf(options),
+    () => estimateWebHtml(options),
+  );
+  void showPrintNote(res.note);
+  if (!res.printed) Alert.alert('Could not print', res.reason ?? 'Please try again.');
+  return res.printed;
 }

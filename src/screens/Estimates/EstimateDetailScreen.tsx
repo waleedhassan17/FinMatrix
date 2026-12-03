@@ -20,13 +20,15 @@ import { formatCurrency } from '../../utils/formatters';
 import CreditLimitModal from '../../components/shared/CreditLimitModal';
 import { creditAssessmentFrom, type CreditAssessment } from '../../models/creditModel';
 import { backorderMessage, backorderShortfalls } from '../../models/salesLineModel';
-import { ActionBar, IconButton } from '../../components/form/FormUI';
+import { ActionBar } from '../../components/form/FormUI';
 import { ReportContainer, ReportHeader, Card, SectionCard, Badge, LoadingBlock, ErrorBlock } from '../../components/reports/ReportUI';
 import { txnStatusColor } from '../../components/transactions/txnStatus';
 import { titleCase } from '../../components/transactions/TxnListUI';
 import type { TransactionsStackParamList } from '../../navigators/stacks/TransactionsStack';
 import { useCompanyInfo } from '../../utils/companyInfo';
-import { shareEstimatePdf } from '../../utils/estimateShare';
+import { shareEstimatePdf, printEstimatePdf } from '../../utils/estimateShare';
+import { SHEET_SIZES, type PrintSetup } from '../../utils/documentPaper';
+import DocumentOutput from '../../components/shared/DocumentOutput';
 import { estimateForPdf } from '../../utils/documentPdfAdapters';
 
 type Nav = NativeStackNavigationProp<TransactionsStackParamList>;
@@ -50,14 +52,18 @@ const EstimateDetailScreen: React.FC = () => {
   const [sharing, setSharing] = useState(false);
 
   // The quotation a customer receives — with each item's photo beside its line.
-  const sharePdf = async () => {
+  const sharePdf = async (setup: PrintSetup) => {
     if (!e) return;
     setSharing(true);
     try {
-      await shareEstimatePdf({ estimate: estimateForPdf(e), company: companyInfo });
+      await shareEstimatePdf({ estimate: estimateForPdf(e), company: companyInfo, setup });
     } finally {
       setSharing(false);
     }
+  };
+  const printPdf = async (setup: PrintSetup) => {
+    if (!e) return;
+    await printEstimatePdf({ estimate: estimateForPdf(e), company: companyInfo, setup });
   };
 
   // Converting POSTS: it raises the invoice, moves stock and books COGS, so it
@@ -148,7 +154,7 @@ const EstimateDetailScreen: React.FC = () => {
           conversion is running; Delete asks first. */}
       <ActionBar
         leading={
-          <IconButton icon="share-2" onPress={() => { void sharePdf(); }} isLoading={sharing} accessibilityLabel="Share PDF" />
+          <DocumentOutput kind="Estimate" allowed={SHEET_SIZES} busy={sharing} onShare={sharePdf} onPrint={printPdf} />
         }
         moreDisabled={isSaving}
         primary={

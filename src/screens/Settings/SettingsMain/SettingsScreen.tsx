@@ -250,6 +250,8 @@ const SettingsScreen: React.FC = () => {
         <SectionHeader title="COMPANY" />
         <View style={s.card}>
           <NavRow icon="briefcase" label="Company Profile" onPress={() => nav.navigate('CompanyProfile')} />
+          <View style={s.divider} />
+          <NavRow icon="printer" label="Printing" onPress={() => nav.navigate('PrintingSettings')} />
           {showUserManagement && (
             <>
               <View style={s.divider} />

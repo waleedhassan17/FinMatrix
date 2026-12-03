@@ -4,12 +4,13 @@
 // Converts a FinMatrix SalesOrder into a professionally
 // styled PDF file on disk using expo-print.
 
-import * as Print from 'expo-print';
 import { File, Paths } from 'expo-file-system';
 
 import type { Customer, SalesOrder } from '../types';
 import { formatCurrency, formatDate } from './formatters';
 import { PHOTO_CSS, hasLinePhotos, photoCellHtml, type LinePhotos } from './pdfLinePhotos';
+import { defaultPrintSetup, type PrintSetup } from './documentPaper';
+import { COMPACT_CSS, printSheetToFile, webSheetHtml } from './sheetPrint';
 
 // ─── Re-use company branding from invoicePdf ─────────
 import { DEFAULT_COMPANY, type CompanyInfo } from './invoicePdf';
@@ -39,6 +40,10 @@ const STATUS_META: Record<SalesOrder['status'], { label: string; color: string }
 // ═══════════════════════════════════════════════════════
 
 export interface BuildSOHtmlOptions {
+  /** Tightened for half a sheet (sheetPrint.ts). */
+  compact?: boolean;
+  /** The size and sheet to print at. A full A4 page when not given. */
+  setup?: PrintSetup;
   /** Item photos by item id (data URIs). generate*Pdf loads them when omitted;
    *  a line without one gets an empty cell, and no line with one, no column. */
   photos?: LinePhotos;
@@ -52,6 +57,7 @@ export function buildSalesOrderHtml({
   customer,
   company = DEFAULT_COMPANY,
   photos,
+  compact = false,
 }: BuildSOHtmlOptions): string {
   const withPhotos = hasLinePhotos(photos, salesOrder.lines.map(l => l.itemId));
   const status = STATUS_META[salesOrder.status];
@@ -103,7 +109,8 @@ export function buildSalesOrderHtml({
     <title>${esc(salesOrder.soNumber)}</title>
     <style>
       * { box-sizing: border-box; }
-      body {
+      body { margin: 0; background: #FFFFFF; }
+      .doc {
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
         color: #0F172A;
         margin: 0;
@@ -289,9 +296,11 @@ export function buildSalesOrderHtml({
       }
       .footer strong { color: #475569; }
       ${withPhotos ? PHOTO_CSS : ''}
+      ${compact ? COMPACT_CSS : ''}
     </style>
   </head>
   <body>
+    <div class="doc">
     <!-- ────────── Header ────────── -->
     <div class="header">
       <div class="company">
@@ -299,7 +308,7 @@ export function buildSalesOrderHtml({
         <div class="company-meta">
           ${esc(company.addressLine1)}${company.addressLine2 ? `<br/>${esc(company.addressLine2)}` : ''}
           ${company.email || company.phone ? `<br/>${esc(company.email ?? '')}${company.email && company.phone ? '  •  ' : ''}${esc(company.phone ?? '')}` : ''}
-          ${company.taxId ? `<br/>Tax ID: ${esc(company.taxId)}` : ''}
+          ${company.taxId ? `<br/>${esc(company.taxIdLabel?.trim() || 'Tax ID')}: ${esc(company.taxId)}` : ''}
         </div>
       </div>
       <div class="doc-title-block">
@@ -390,6 +399,7 @@ export function buildSalesOrderHtml({
       Thank you for your business.<br/>
       <strong>${esc(company.name)}</strong>${company.website ? `  •  ${esc(company.website)}` : ''}
     </div>
+    </div>
   </body>
 </html>`;
 }
@@ -401,22 +411,20 @@ export function buildSalesOrderHtml({
 export interface GenerateSOPdfResult {
   uri: string;
   filename: string;
+  /** Set when it printed other than as asked: too long for half a page. */
+  note?: string;
 }
 
 export async function generateSalesOrderPdf(
   options: BuildSOHtmlOptions,
 ): Promise<GenerateSOPdfResult> {
-  const html = buildSalesOrderHtml({
-    ...options,
-    photos:
-      options.photos ??
-      (await (await import('./loadLinePhotos')).loadLinePhotos(options.salesOrder.lines.map(l => l.itemId))),
-  });
-
-  const { uri: tmpUri } = await Print.printToFileAsync({
-    html,
-    base64: false,
-  });
+  const photos =
+    options.photos ??
+    (await (await import('./loadLinePhotos')).loadLinePhotos(options.salesOrder.lines.map(l => l.itemId)));
+  const { uri: tmpUri, note } = await printSheetToFile(
+    ({ compact }) => buildSalesOrderHtml({ ...options, photos, compact }),
+    options.setup ?? defaultPrintSetup(),
+  );
 
   const filename = `${sanitizeForFilename(options.salesOrder.soNumber || 'SalesOrder')}.pdf`;
 
@@ -429,10 +437,18 @@ export async function generateSalesOrderPdf(
     }
 
     tmpFile.move(destFile);
-    return { uri: destFile.uri, filename };
+    return { uri: destFile.uri, filename, note };
   } catch {
-    return { uri: tmpUri, filename };
+    return { uri: tmpUri, filename, note };
   }
+}
+
+/** The document for the browser's print dialog (the app's web build). */
+export function salesOrderWebHtml(options: BuildSOHtmlOptions): string {
+  return webSheetHtml(
+    ({ compact }) => buildSalesOrderHtml({ ...options, compact }),
+    options.setup ?? defaultPrintSetup(),
+  );
 }
 
 function sanitizeForFilename(value: string): string {

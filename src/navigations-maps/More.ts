@@ -44,6 +44,7 @@ import TaxLiabilityScreen from '../screens/Tax/TaxLiability/TaxLiabilityScreen';
 import TaxPaymentScreen from '../screens/Tax/TaxPayment/TaxPaymentScreen';
 import SettingsScreen from '../screens/Settings/SettingsMain/SettingsScreen';
 import CompanyProfileScreen from '../screens/Settings/CompanyProfile/CompanyProfileScreen';
+import PrintingSettingsScreen from '../screens/Settings/Printing/PrintingSettingsScreen';
 import UserManagementScreen from '../screens/Settings/UserManagement/UserManagementScreen';
 import StaffApprovalsScreen from '../screens/Approvals/StaffApprovalsScreen';
 import CompanySwitcherScreen from '../screens/Settings/CompanySwitcher/CompanySwitcherScreen';
@@ -95,6 +96,7 @@ export const MoreRouteNames = {
   TaxPayment: 'TaxPayment',
   Settings: 'Settings',
   CompanyProfile: 'CompanyProfile',
+  PrintingSettings: 'PrintingSettings',
   UserManagement: 'UserManagement',
   StaffApprovals: 'StaffApprovals',
   CompanySwitcher: 'CompanySwitcher',
@@ -159,6 +161,7 @@ export const MORE_ROUTES: IRoute[] = withSharedRecords([
   { title: MoreRouteNames.TaxPayment, component: TaxPaymentScreen },
   { title: MoreRouteNames.Settings, component: SettingsScreen },
   { title: MoreRouteNames.CompanyProfile, component: CompanyProfileScreen },
+  { title: MoreRouteNames.PrintingSettings, component: PrintingSettingsScreen },
   { title: MoreRouteNames.UserManagement, component: UserManagementScreen },
   { title: MoreRouteNames.StaffApprovals, component: StaffApprovalsScreen },
   { title: MoreRouteNames.CompanySwitcher, component: CompanySwitcherScreen },

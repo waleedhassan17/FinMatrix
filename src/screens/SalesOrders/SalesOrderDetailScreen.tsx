@@ -34,13 +34,15 @@ import { formatCurrency } from '../../utils/formatters';
 import CreditLimitModal from '../../components/shared/CreditLimitModal';
 import { creditAssessmentFrom, type CreditAssessment } from '../../models/creditModel';
 
-import { ActionBar, IconButton, type MoreAction } from '../../components/form/FormUI';
+import { ActionBar, type MoreAction } from '../../components/form/FormUI';
 import { ReportContainer, ReportHeader, Card, SectionCard, Badge, ProgressBar, LoadingBlock, ErrorBlock } from '../../components/reports/ReportUI';
 import { txnStatusColor } from '../../components/transactions/txnStatus';
 import { titleCase } from '../../components/transactions/TxnListUI';
 import type { TransactionsStackParamList } from '../../navigators/stacks/TransactionsStack';
 import { useCompanyInfo } from '../../utils/companyInfo';
-import { shareSalesOrderPdf } from '../../utils/salesOrderShare';
+import { shareSalesOrderPdf, printSalesOrderPdf } from '../../utils/salesOrderShare';
+import { SHEET_SIZES, type PrintSetup } from '../../utils/documentPaper';
+import DocumentOutput from '../../components/shared/DocumentOutput';
 import { salesOrderForPdf } from '../../utils/documentPdfAdapters';
 
 type Nav = NativeStackNavigationProp<TransactionsStackParamList>;
@@ -74,14 +76,18 @@ const SalesOrderDetailScreen: React.FC = () => {
   const [shipping, setShipping] = useState<Record<string, string> | null>(null);
 
   // The order confirmation a customer receives, item photos beside the lines.
-  const sharePdf = async () => {
+  const sharePdf = async (setup: PrintSetup) => {
     if (!o) return;
     setSharing(true);
     try {
-      await shareSalesOrderPdf({ salesOrder: salesOrderForPdf(o), company: companyInfo });
+      await shareSalesOrderPdf({ salesOrder: salesOrderForPdf(o), company: companyInfo, setup });
     } finally {
       setSharing(false);
     }
+  };
+  const printPdf = async (setup: PrintSetup) => {
+    if (!o) return;
+    await printSalesOrderPdf({ salesOrder: salesOrderForPdf(o), company: companyInfo, setup });
   };
 
   const ship = async (lines: { lineId: string; quantityFulfilled: string }[], overrideReason?: string) => {
@@ -380,7 +386,7 @@ const SalesOrderDetailScreen: React.FC = () => {
       ) : (
         <ActionBar
           leading={
-            <IconButton icon="share-2" onPress={() => { void sharePdf(); }} isLoading={sharing} accessibilityLabel="Share PDF" />
+            <DocumentOutput kind="Sales order" allowed={SHEET_SIZES} busy={sharing} onShare={sharePdf} onPrint={printPdf} />
           }
           moreDisabled={isSaving}
           primary={managed ? undefined : button(plan.primary)}

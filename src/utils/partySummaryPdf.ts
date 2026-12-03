@@ -31,6 +31,7 @@ import {
 } from '../models/partySummaryModel';
 import { DEFAULT_COMPANY, type CompanyInfo } from './invoicePdf';
 import { buildPartySummaryHtml } from './partySummaryHtml';
+import { companySheet, printSize } from './documentPaper';
 
 export interface SummaryActionResult {
   done: boolean;
@@ -42,7 +43,12 @@ export interface SummaryActionResult {
 
 /** Native: render and keep it in the app's cache under a readable name. */
 async function renderToCache(s: PartySummary, company: CompanyInfo): Promise<{ uri: string; filename: string }> {
-  const { uri: tmp } = await Print.printToFileAsync({ html: buildPartySummaryHtml(s, company), base64: false });
+  // On the company's sheet: without a size expo-print falls back to US Letter.
+  const { uri: tmp } = await Print.printToFileAsync({
+    html: buildPartySummaryHtml(s, company),
+    base64: false,
+    ...printSize(companySheet()),
+  });
   const filename = summaryFilename(s);
   const dest = `${FileSystem.cacheDirectory}${filename}`;
   try {
@@ -98,7 +104,11 @@ export async function savePartySummaryPdf(
     // the PDF is written there — a real, lasting download.
     const perm = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
     if (!perm.granted) return { done: false };
-    const { base64 } = await Print.printToFileAsync({ html: buildPartySummaryHtml(s, company), base64: true });
+    const { base64 } = await Print.printToFileAsync({
+      html: buildPartySummaryHtml(s, company),
+      base64: true,
+      ...printSize(companySheet()),
+    });
     if (!base64) return { done: false, reason: 'The PDF could not be created. Please try again.' };
     // The name goes WITHOUT its extension: the provider adds one for the MIME
     // type, and some would otherwise write "….pdf.pdf".

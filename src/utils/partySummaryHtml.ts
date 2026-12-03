@@ -9,6 +9,7 @@
 // platform hand-offs live in partySummaryPdf.ts. Colours are the app's own
 // tokens, so the document and the screen it came from are one brand.
 
+import { companySheet } from './documentPaper';
 import { THEME } from '../theme';
 import { PAYMENT_TERMS_LABELS, paymentTermsFromApi } from '../models/customerModel';
 import {
@@ -174,7 +175,7 @@ export function buildPartySummaryHtml(
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>${esc(copy.title)} — ${esc(s.party.name)}</title>
 <style>
-  @page { size: A4; margin: 14mm 13mm 16mm; }
+  @page { size: ${companySheet() === 'letter' ? 'letter' : 'A4'}; margin: 14mm 13mm 16mm; }
   * { box-sizing: border-box; }
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color: ${colors.textPrimary}; font-size: 10.5px; line-height: 1.45; margin: 0; background: ${colors.neutral0}; }

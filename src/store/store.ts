@@ -15,6 +15,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // ── Global slices ──
 import authReducer from '../screens/Auth/authSlice';
 import companyReducer from '../screens/Auth/companySlice';
+import printReducer from './printSlice';
 
 // ── App-level slices ──
 import { appContainerSlice } from '../components/app-container/appContainerSlice';
@@ -116,8 +117,11 @@ import { userManagementSlice } from '../screens/Settings/UserManagement/userMana
 import { companySwitcherSlice } from '../screens/Settings/CompanySwitcher/companySwitcherSlice';
 import { globalSearchSlice } from '../screens/GlobalSearch/globalSearchSlice';
 import { setHomeCurrency } from '../utils/currency';
+import { defaultSheetFor, setCompanySheet, type PaperSheet } from '../utils/documentPaper';
 
 const rootReducer = combineReducers({
+  // Paper sizes: the companies' print preferences and this device's choices.
+  print: printReducer,
   auth: authReducer,
   company: companyReducer,
   appContainer: appContainerSlice.reducer,
@@ -240,10 +244,14 @@ const appReducer: typeof rootReducer = (state, action) => {
     // form, which belongs to the user who typed it rather than to the
     // session. It is keyed by ownerUserId and discarded when a different
     // account signs in, so nothing leaks between users.
+    // `print` survives as well: each phone's paper sizes and the companies'
+    // print preferences — no user data, and a rider's 58 mm choice should
+    // not be lost to signing out.
     state = {
       auth: state.auth,
       appContainer: state.appContainer,
       createCompany: state.createCompany,
+      print: state.print,
     } as typeof state;
   }
   return rootReducer(state, action);
@@ -257,7 +265,7 @@ const persistConfig = {
   // it would write plaintext credentials into AsyncStorage — where they would
   // outlive the screen, the session, and any reason to keep them. The same
   // goes for `approvals`, which is server state with nothing worth caching.
-  whitelist: ['auth', 'company', 'inventoryApproval', 'createCompany'],
+  whitelist: ['auth', 'company', 'inventoryApproval', 'createCompany', 'print'],
   stateReconciler: autoMergeLevel2 as any,
 };
 
@@ -285,11 +293,23 @@ export const persistor = persistStore(store);
 // restored session on launch, a refreshed /auth/me — and sign-out, which
 // clears the user and so resets it to the default.
 let appliedCurrency: string | null | undefined;
+// …and every document lays out on the company's sheet (utils/documentPaper.ts):
+// the one it chose, else the one its country's printers hold.
+let appliedSheet: PaperSheet | undefined;
 store.subscribe(() => {
-  const next = store.getState().auth?.user?.homeCurrency ?? null;
+  const state = store.getState();
+  const next = state.auth?.user?.homeCurrency ?? null;
   if (next !== appliedCurrency) {
     appliedCurrency = next;
     setHomeCurrency(next);
+  }
+  const companyId = state.company?.activeCompanyId ?? null;
+  const company = state.company?.companies?.find(c => c.companyId === companyId);
+  const sheet =
+    (companyId ? state.print?.company?.[companyId]?.sheet : undefined) ?? defaultSheetFor(company?.country);
+  if (sheet !== appliedSheet) {
+    appliedSheet = sheet;
+    setCompanySheet(sheet);
   }
 });
 export type RootState = ReturnType<typeof store.getState>;

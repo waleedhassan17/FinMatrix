@@ -29,6 +29,7 @@
 //      WhatsApp attachment menu using "Document".
 
 import { Alert, Linking, Platform } from 'react-native';
+import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
 import type { Customer, Invoice } from '../types';
@@ -37,8 +38,11 @@ import { normalizeWhatsappPhone } from './whatsappPhone';
 import {
   DEFAULT_COMPANY,
   generateInvoicePdf,
+  invoiceWebHtml,
   type CompanyInfo,
 } from './invoicePdf';
+import type { PrintSetup } from './documentPaper';
+import { printGeneratedPdf, showPrintNote } from './sheetPrint';
 
 // ─── Public types ────────────────────────────────────
 
@@ -46,6 +50,8 @@ export interface ShareInvoiceOptions {
   invoice: Invoice;
   customer?: Customer | null;
   company?: CompanyInfo;
+  /** The size and sheet to print at. A full page on the company's sheet when not given. */
+  setup?: PrintSetup;
 }
 
 export interface ShareInvoiceResult {
@@ -188,6 +194,12 @@ export async function openWhatsAppChat(args: {
 export async function shareInvoicePdf(
   options: ShareInvoiceOptions,
 ): Promise<ShareInvoiceResult> {
+  if (Platform.OS === 'web') {
+    // No printToFileAsync on the web: the browser's print dialog, where
+    // "Save as PDF" is the download.
+    await Print.printAsync({ html: invoiceWebHtml(options) });
+    return { shared: true, pdfUri: '', filename: '' };
+  }
   const available = await Sharing.isAvailableAsync();
   if (!available) {
     const msg = 'Sharing is not available on this device.';
@@ -201,6 +213,7 @@ export async function shareInvoicePdf(
     const result = await generateInvoicePdf(options);
     pdfUri = result.uri;
     filename = result.filename;
+    void showPrintNote(result.note);
   } catch (err: any) {
     const msg = err?.message || 'Failed to generate invoice PDF.';
     Alert.alert('PDF error', msg);
@@ -219,5 +232,18 @@ export async function shareInvoicePdf(
   }
 }
 
-// Silence unused import warning on iOS-only branches
-void Platform;
+
+// ═══════════════════════════════════════════════════════
+// Print — the system print screen (Android print services, AirPrint)
+// ═══════════════════════════════════════════════════════
+
+/** Print the invoice at the size in `options.setup`. Tells the user when it could not. */
+export async function printInvoicePdf(options: ShareInvoiceOptions): Promise<boolean> {
+  const res = await printGeneratedPdf(
+    () => generateInvoicePdf(options),
+    () => invoiceWebHtml(options),
+  );
+  void showPrintNote(res.note);
+  if (!res.printed) Alert.alert('Could not print', res.reason ?? 'Please try again.');
+  return res.printed;
+}

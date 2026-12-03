@@ -17,6 +17,7 @@
 // Pure — no native modules — so the document is unit-tested; the platform
 // hand-off is reportPdf.ts. Colours are the app's own tokens.
 
+import { companySheet, type PaperSheet } from './documentPaper';
 import dayjs from 'dayjs';
 
 import { THEME } from '../theme';
@@ -75,8 +76,17 @@ export const isLandscape = (doc: Pick<ReportDoc, 'columns'>): boolean => doc.col
  * Rows per page: the first page also carries the header block. Conservative
  * on purpose — see the note at the top.
  */
-export const pageCapacity = (landscape: boolean): { first: number; rest: number } =>
-  landscape ? { first: 18, rest: 26 } : { first: 30, rest: 40 };
+export const pageCapacity = (
+  landscape: boolean,
+  sheet: PaperSheet = 'a4',
+): { first: number; rest: number } => {
+  const a4 = landscape ? { first: 18, rest: 26 } : { first: 30, rest: 40 };
+  // Letter is shorter than A4 upright (792 against 842 points) and taller on
+  // its side (612 against 595): fewer rows upright, the same turned.
+  if (sheet !== 'letter' || landscape) return a4;
+  const ratio = 792 / 842;
+  return { first: Math.floor(a4.first * ratio), rest: Math.floor(a4.rest * ratio) };
+};
 
 /**
  * Cut rows into pages. A heading never sits alone at the foot of a page — it
@@ -122,7 +132,8 @@ const rowHtml = (r: ReportDocRow, width: number): string => {
 
 export function buildReportHtml(doc: ReportDoc, company: CompanyInfo, generatedAt: Date = new Date()): string {
   const landscape = isLandscape(doc);
-  const cap = pageCapacity(landscape);
+  const sheet = companySheet();
+  const cap = pageCapacity(landscape, sheet);
   const pages = paginate(doc.rows, cap.first, cap.rest);
   const stamp = dayjs(generatedAt).format('D MMM YYYY, h:mm A');
   const head = `<thead><tr><th>Account</th>${doc.columns
@@ -157,7 +168,7 @@ export function buildReportHtml(doc: ReportDoc, company: CompanyInfo, generatedA
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${esc(doc.title)}</title>
 <style>
-  @page { size: A4 ${landscape ? 'landscape' : 'portrait'}; margin: 14mm 12mm; }
+  @page { size: ${sheet === 'letter' ? 'letter' : 'A4'} ${landscape ? 'landscape' : 'portrait'}; margin: 14mm 12mm; }
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color: ${colors.textPrimary}; font-size: 10px; line-height: 1.4; margin: 0; background: ${colors.neutral0}; }
   .page { page-break-after: always; break-after: page; }
   .page.last { page-break-after: auto; break-after: auto; }

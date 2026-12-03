@@ -11,6 +11,7 @@
 
 import { Platform } from 'react-native';
 import * as Print from 'expo-print';
+import { companySheet, printSize } from './documentPaper';
 import * as Sharing from 'expo-sharing';
 import { File, Paths } from 'expo-file-system';
 
@@ -205,7 +206,8 @@ export async function shareStatementPdf(
     return { shared: false, reason: 'Sharing is not available on this device.' };
   }
 
-  const { uri: tmpUri } = await Print.printToFileAsync({ html, base64: false });
+  // On the company's sheet: without a size expo-print falls back to US Letter.
+  const { uri: tmpUri } = await Print.printToFileAsync({ html, base64: false, ...printSize(companySheet()) });
   const filename = `Statement_${data.customerName.replace(/[^a-zA-Z0-9_\-]+/g, '_').slice(0, 40) || 'Customer'}.pdf`;
   let uri = tmpUri;
   try {

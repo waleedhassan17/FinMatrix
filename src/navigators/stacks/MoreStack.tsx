@@ -41,6 +41,7 @@ export type MoreStackParamList = {
   TaxPayment: { taxRateId?: string } | undefined;
   Settings: undefined;
   CompanyProfile: undefined;
+  PrintingSettings: undefined;
   UserManagement: undefined;
   StaffApprovals: undefined;
   CompanySwitcher: undefined;

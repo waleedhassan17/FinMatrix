@@ -16,8 +16,18 @@ import * as Print from 'expo-print';
 import { File, Paths } from 'expo-file-system';
 
 import type { Customer, Invoice } from '../types';
-import { formatCurrency, formatDate } from './formatters';
+import { formatCurrency, formatDate, formatDateTime } from './formatters';
 import { PHOTO_CSS, hasLinePhotos, photoCellHtml, type LinePhotos } from './pdfLinePhotos';
+import {
+  defaultPrintSetup,
+  isReceipt,
+  RECEIPT_COLUMNS,
+  type PrintSetup,
+  type ReceiptSize,
+} from './documentPaper';
+import { buildReceiptHtml } from './receiptHtml';
+import { invoiceReceiptDocument, receiptLines } from './receiptLines';
+import { COMPACT_CSS, printSheetToFile, webSheetHtml } from './sheetPrint';
 
 // ─── Company branding (header block) ─────────────────
 // In production these would come from the Company entity.
@@ -71,6 +81,10 @@ const STATUS_META: Record<Invoice['status'], { label: string; color: string }> =
 // ═══════════════════════════════════════════════════════
 
 export interface BuildInvoiceHtmlOptions {
+  /** Tightened for half a sheet (sheetPrint.ts). */
+  compact?: boolean;
+  /** The size and sheet to print at. A full A4 page when not given. */
+  setup?: PrintSetup;
   /** Item photos by item id (data URIs). generate*Pdf loads them when omitted;
    *  a line without one gets an empty cell, and no line with one, no column. */
   photos?: LinePhotos;
@@ -84,6 +98,7 @@ export function buildInvoiceHtml({
   customer,
   company = DEFAULT_COMPANY,
   photos,
+  compact = false,
 }: BuildInvoiceHtmlOptions): string {
   const withPhotos = hasLinePhotos(photos, invoice.lines.map(l => l.itemId));
   const status = STATUS_META[invoice.status];
@@ -145,7 +160,8 @@ export function buildInvoiceHtml({
     <title>${esc(invoice.invoiceNumber)}</title>
     <style>
       * { box-sizing: border-box; }
-      body {
+      body { margin: 0; background: #FFFFFF; }
+      .doc {
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
         color: #0F172A;
         margin: 0;
@@ -337,9 +353,11 @@ export function buildInvoiceHtml({
       }
       .footer strong { color: #475569; }
       ${withPhotos ? PHOTO_CSS : ''}
+      ${compact ? COMPACT_CSS : ''}
     </style>
   </head>
   <body>
+    <div class="doc">
     <!-- ────────── Header ────────── -->
     <div class="header">
       <div class="company">
@@ -347,7 +365,7 @@ export function buildInvoiceHtml({
         <div class="company-meta">
           ${company.addressLine1 ? esc(company.addressLine1) : ''}${company.addressLine2 ? `<br/>${esc(company.addressLine2)}` : ''}
           ${company.email || company.phone ? `<br/>${esc(company.email ?? '')}${company.email && company.phone ? '  •  ' : ''}${esc(company.phone ?? '')}` : ''}
-          ${company.taxId ? `<br/>Tax ID: ${esc(company.taxId)}` : ''}
+          ${company.taxId ? `<br/>${esc(company.taxIdLabel?.trim() || 'Tax ID')}: ${esc(company.taxId)}` : ''}
         </div>
       </div>
       <div class="invoice-title-block">
@@ -446,6 +464,7 @@ export function buildInvoiceHtml({
       Thank you for your business.<br/>
       <strong>${esc(company.name)}</strong>${company.website ? `  •  ${esc(company.website)}` : ''}
     </div>
+    </div>
   </body>
 </html>`;
 }
@@ -459,29 +478,34 @@ export interface GenerateInvoicePdfResult {
   uri: string;
   /** Human-friendly filename, e.g. "INV-0021.pdf". */
   filename: string;
+  /** Set when it printed other than as asked: too long for half a page. */
+  note?: string;
 }
 
 /**
  * Renders the invoice to a PDF file and returns its local
  * file URI. The file lives in the app's cache directory
  * under a stable filename so consumers can share it.
+ *
+ * At the size `options.setup` asks for: a full or half sheet
+ * (sheetPrint.ts), or an 80 / 58 mm receipt exactly as long
+ * as its lines (receiptHtml.ts).
  */
 export async function generateInvoicePdf(
   options: BuildInvoiceHtmlOptions,
 ): Promise<GenerateInvoicePdfResult> {
-  const html = buildInvoiceHtml({
-    ...options,
-    photos:
-      options.photos ??
-      (await (await import('./loadLinePhotos')).loadLinePhotos(options.invoice.lines.map(l => l.itemId))),
-  });
-
-  // Step 1 — render HTML → PDF using expo-print. Returns a
-  // temp path like `file:///.../Print/<uuid>.pdf`.
-  const { uri: tmpUri } = await Print.printToFileAsync({
-    html,
-    base64: false,
-  });
+  const setup = options.setup ?? defaultPrintSetup();
+  // Receipts carry no photos: only the sheet sizes load them.
+  const photos = isReceipt(setup.size)
+    ? undefined
+    : options.photos ??
+      (await (await import('./loadLinePhotos')).loadLinePhotos(options.invoice.lines.map(l => l.itemId)));
+  const { uri: tmpUri, note } = isReceipt(setup.size)
+    ? await printReceipt(options, setup.size)
+    : await printSheetToFile(
+        ({ compact }) => buildInvoiceHtml({ ...options, photos, compact }),
+        setup,
+      );
 
   // Step 2 — rename to a nice filename in the cache dir so
   // WhatsApp / the share-sheet displays e.g. "INV-0021.pdf"
@@ -499,13 +523,44 @@ export async function generateInvoicePdf(
     }
 
     tmpFile.move(destFile);
-    return { uri: destFile.uri, filename };
+    return { uri: destFile.uri, filename, note };
   } catch {
     // If rename fails (e.g. different volume / unsupported
     // on this platform), fall back to the temp URI — it's
     // still a valid PDF for sharing.
-    return { uri: tmpUri, filename };
+    return { uri: tmpUri, filename, note };
   }
+}
+
+/** The invoice for the browser's print dialog (the app's web build). */
+export function invoiceWebHtml(options: BuildInvoiceHtmlOptions): string {
+  const setup = options.setup ?? defaultPrintSetup();
+  if (isReceipt(setup.size)) return receiptPage(options, setup.size).html;
+  return webSheetHtml(({ compact }) => buildInvoiceHtml({ ...options, compact }), setup);
+}
+
+function receiptPage(options: BuildInvoiceHtmlOptions, size: ReceiptSize) {
+  const lines = receiptLines(
+    invoiceReceiptDocument(options.invoice, options.customer, options.company ?? DEFAULT_COMPANY),
+    RECEIPT_COLUMNS[size],
+    formatDateTime(new Date()),
+  );
+  return buildReceiptHtml(lines, size, options.invoice.invoiceNumber);
+}
+
+/** The invoice on an 80 or 58 mm roll. */
+async function printReceipt(
+  options: BuildInvoiceHtmlOptions,
+  size: ReceiptSize,
+): Promise<{ uri: string; note?: string }> {
+  const page = receiptPage(options, size);
+  const { uri } = await Print.printToFileAsync({
+    html: page.html,
+    base64: false,
+    width: page.width,
+    height: page.height,
+  });
+  return { uri };
 }
 
 // Removes characters that are illegal on Android/iOS filesystems.

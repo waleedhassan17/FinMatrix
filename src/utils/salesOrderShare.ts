@@ -4,7 +4,8 @@
 // Professional "send sales order" flow used by the Detail
 // screen. Mirrors invoiceShare.ts architecture.
 
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
+import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as Clipboard from 'expo-clipboard';
 
@@ -13,8 +14,11 @@ import { formatCurrency, formatDate } from './formatters';
 import {
   DEFAULT_COMPANY,
   generateSalesOrderPdf,
+  salesOrderWebHtml,
   type CompanyInfo,
 } from './salesOrderPdf';
+import type { PrintSetup } from './documentPaper';
+import { printGeneratedPdf, showPrintNote } from './sheetPrint';
 import { sanitizePhoneForWhatsApp } from './invoiceShare';
 
 // ─── Public types ────────────────────────────────────
@@ -23,6 +27,8 @@ export interface ShareSOOptions {
   salesOrder: SalesOrder;
   customer?: Customer | null;
   company?: CompanyInfo;
+  /** The size and sheet to print at. A full page on the company's sheet when not given. */
+  setup?: PrintSetup;
 }
 
 export interface ShareSOResult {
@@ -145,6 +151,12 @@ export async function openSOWhatsAppChat(args: {
 export async function shareSalesOrderPdf(
   options: ShareSOOptions,
 ): Promise<ShareSOResult> {
+  if (Platform.OS === 'web') {
+    // No printToFileAsync on the web: the browser's print dialog, where
+    // "Save as PDF" is the download.
+    await Print.printAsync({ html: salesOrderWebHtml(options) });
+    return { shared: true, pdfUri: '', filename: '' };
+  }
   const available = await Sharing.isAvailableAsync();
   if (!available) {
     const msg = 'Sharing is not available on this device.';
@@ -158,6 +170,7 @@ export async function shareSalesOrderPdf(
     const result = await generateSalesOrderPdf(options);
     pdfUri = result.uri;
     filename = result.filename;
+    void showPrintNote(result.note);
   } catch (err: any) {
     const msg = err?.message || 'Failed to generate sales order PDF.';
     Alert.alert('PDF error', msg);
@@ -174,4 +187,19 @@ export async function shareSalesOrderPdf(
   } catch (err: any) {
     return { shared: false, pdfUri, filename, reason: err?.message };
   }
+}
+
+// ═══════════════════════════════════════════════════════
+// Print — the system print screen (Android print services, AirPrint)
+// ═══════════════════════════════════════════════════════
+
+/** Print the sales order at the size in `options.setup`. Tells the user when it could not. */
+export async function printSalesOrderPdf(options: ShareSOOptions): Promise<boolean> {
+  const res = await printGeneratedPdf(
+    () => generateSalesOrderPdf(options),
+    () => salesOrderWebHtml(options),
+  );
+  void showPrintNote(res.note);
+  if (!res.printed) Alert.alert('Could not print', res.reason ?? 'Please try again.');
+  return res.printed;
 }

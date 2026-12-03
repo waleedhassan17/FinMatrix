@@ -7,12 +7,13 @@
 // Mirrors the EstimateDetailScreen preview so what the
 // user sees on-screen is what the customer gets.
 
-import * as Print from 'expo-print';
 import { File, Paths } from 'expo-file-system';
 
 import type { Customer, Estimate } from '../types';
 import { formatCurrency, formatDate } from './formatters';
 import { PHOTO_CSS, hasLinePhotos, photoCellHtml, type LinePhotos } from './pdfLinePhotos';
+import { defaultPrintSetup, type PrintSetup } from './documentPaper';
+import { COMPACT_CSS, printSheetToFile, webSheetHtml } from './sheetPrint';
 
 // ─── Re-use company branding from invoicePdf ─────────
 import { DEFAULT_COMPANY, type CompanyInfo } from './invoicePdf';
@@ -43,6 +44,10 @@ const STATUS_META: Record<Estimate['status'], { label: string; color: string }> 
 // ═══════════════════════════════════════════════════════
 
 export interface BuildEstimateHtmlOptions {
+  /** Tightened for half a sheet (sheetPrint.ts). */
+  compact?: boolean;
+  /** The size and sheet to print at. A full A4 page when not given. */
+  setup?: PrintSetup;
   /** Item photos by item id (data URIs). generate*Pdf loads them when omitted;
    *  a line without one gets an empty cell, and no line with one, no column. */
   photos?: LinePhotos;
@@ -56,6 +61,7 @@ export function buildEstimateHtml({
   customer,
   company = DEFAULT_COMPANY,
   photos,
+  compact = false,
 }: BuildEstimateHtmlOptions): string {
   const withPhotos = hasLinePhotos(photos, estimate.lines.map(l => l.itemId));
   const status = STATUS_META[estimate.status];
@@ -116,7 +122,8 @@ export function buildEstimateHtml({
     <title>${esc(estimate.estimateNumber)}</title>
     <style>
       * { box-sizing: border-box; }
-      body {
+      body { margin: 0; background: #FFFFFF; }
+      .doc {
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
         color: #0F172A;
         margin: 0;
@@ -281,9 +288,11 @@ export function buildEstimateHtml({
       }
       .footer strong { color: #475569; }
       ${withPhotos ? PHOTO_CSS : ''}
+      ${compact ? COMPACT_CSS : ''}
     </style>
   </head>
   <body>
+    <div class="doc">
     <!-- ────────── Header ────────── -->
     <div class="header">
       <div class="company">
@@ -291,7 +300,7 @@ export function buildEstimateHtml({
         <div class="company-meta">
           ${esc(company.addressLine1)}${company.addressLine2 ? `<br/>${esc(company.addressLine2)}` : ''}
           ${company.email || company.phone ? `<br/>${esc(company.email ?? '')}${company.email && company.phone ? '  •  ' : ''}${esc(company.phone ?? '')}` : ''}
-          ${company.taxId ? `<br/>Tax ID: ${esc(company.taxId)}` : ''}
+          ${company.taxId ? `<br/>${esc(company.taxIdLabel?.trim() || 'Tax ID')}: ${esc(company.taxId)}` : ''}
         </div>
       </div>
       <div class="doc-title-block">
@@ -374,6 +383,7 @@ export function buildEstimateHtml({
       ${estimate.expirationDate ? `This estimate is valid until ${esc(formatDate(estimate.expirationDate))}.<br/>` : ''}
       <strong>${esc(company.name)}</strong>${company.website ? `  •  ${esc(company.website)}` : ''}
     </div>
+    </div>
   </body>
 </html>`;
 }
@@ -385,22 +395,20 @@ export function buildEstimateHtml({
 export interface GenerateEstimatePdfResult {
   uri: string;
   filename: string;
+  /** Set when it printed other than as asked: too long for half a page. */
+  note?: string;
 }
 
 export async function generateEstimatePdf(
   options: BuildEstimateHtmlOptions,
 ): Promise<GenerateEstimatePdfResult> {
-  const html = buildEstimateHtml({
-    ...options,
-    photos:
-      options.photos ??
-      (await (await import('./loadLinePhotos')).loadLinePhotos(options.estimate.lines.map(l => l.itemId))),
-  });
-
-  const { uri: tmpUri } = await Print.printToFileAsync({
-    html,
-    base64: false,
-  });
+  const photos =
+    options.photos ??
+    (await (await import('./loadLinePhotos')).loadLinePhotos(options.estimate.lines.map(l => l.itemId)));
+  const { uri: tmpUri, note } = await printSheetToFile(
+    ({ compact }) => buildEstimateHtml({ ...options, photos, compact }),
+    options.setup ?? defaultPrintSetup(),
+  );
 
   const filename = `${sanitizeForFilename(options.estimate.estimateNumber || 'Estimate')}.pdf`;
 
@@ -413,10 +421,18 @@ export async function generateEstimatePdf(
     }
 
     tmpFile.move(destFile);
-    return { uri: destFile.uri, filename };
+    return { uri: destFile.uri, filename, note };
   } catch {
-    return { uri: tmpUri, filename };
+    return { uri: tmpUri, filename, note };
   }
+}
+
+/** The document for the browser's print dialog (the app's web build). */
+export function estimateWebHtml(options: BuildEstimateHtmlOptions): string {
+  return webSheetHtml(
+    ({ compact }) => buildEstimateHtml({ ...options, compact }),
+    options.setup ?? defaultPrintSetup(),
+  );
 }
 
 function sanitizeForFilename(value: string): string {

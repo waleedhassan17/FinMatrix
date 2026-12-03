@@ -14,6 +14,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 
 import { DEFAULT_COMPANY, type CompanyInfo } from './invoicePdf';
 import { buildReportHtml, isLandscape, reportFilename, type ReportDoc } from './reportHtml';
+import { companySheet, printSize } from './documentPaper';
 
 export interface ReportPdfResult {
   done: boolean;
@@ -21,9 +22,6 @@ export interface ReportPdfResult {
   reason?: string;
 }
 
-// A4 in points: what expo-print sizes the page by on iOS (Android takes the
-// CSS @page size the HTML already carries).
-const A4 = { width: 595, height: 842 };
 
 function printOnWeb(html: string): ReportPdfResult {
   const w = window.open('', '_blank');
@@ -47,11 +45,12 @@ export async function shareReportPdf(
     return { done: false, reason: 'Sharing is not available on this device.' };
   }
   const landscape = isLandscape(doc);
+  // The company's sheet, turned for a wide report. expo-print lays the page
+  // out at this size on both platforms.
   const { uri: tmp } = await Print.printToFileAsync({
     html,
     base64: false,
-    width: landscape ? A4.height : A4.width,
-    height: landscape ? A4.width : A4.height,
+    ...printSize(companySheet(), 'full', landscape ? 'landscape' : 'portrait'),
   });
   const filename = reportFilename(doc);
   let uri = tmp;

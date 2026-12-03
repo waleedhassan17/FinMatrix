@@ -35,6 +35,10 @@ jest.mock('../salesOrderSlice', () => ({
   closeSalesOrder: jest.fn(() => ({ type: 'close' })),
   reopenSalesOrder: jest.fn(() => ({ type: 'reopen' })),
 }));
+// The paper size comes from the store's print slice; a full page here.
+jest.mock('../../../hooks/usePrintSetup', () => ({
+  usePrintSetup: () => ({ setup: { sheet: 'a4', size: 'full', halfPagePaper: 'shared' }, choose: jest.fn() }),
+}));
 let mockState: Record<string, unknown>;
 const mockDispatch = jest.fn(async () => ({ meta: { requestStatus: 'fulfilled' }, payload: {} }));
 jest.mock('../../../hooks/useReduxHooks', () => ({
