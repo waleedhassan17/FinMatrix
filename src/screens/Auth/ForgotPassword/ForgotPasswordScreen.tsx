@@ -215,7 +215,6 @@ const ForgotPasswordScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <AuthLayout
-      overlap
       inlineActions
       header={
         <AuthHeader

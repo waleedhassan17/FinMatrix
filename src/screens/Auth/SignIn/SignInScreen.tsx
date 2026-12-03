@@ -189,7 +189,6 @@ const SignInScreen: React.FC<Props> = ({ navigation, route }) => {
 
   return (
     <AuthLayout
-      overlap
       header={
         <AuthHeader
           pill={door.title}

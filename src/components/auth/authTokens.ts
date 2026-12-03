@@ -2,23 +2,29 @@
 // FinMatrix — Auth design tokens
 // ═══════════════════════════════════════════════════════
 // The signed-out screens (welcome, portal choice, sign-in, registration and
-// the account-status screens) share the frame of the signed-in app, so the
-// product reads as one thing from the first screen:
+// the account-status screens) are laid out as an enterprise sign-in page —
+// the shape QuickBooks, Xero, Microsoft and SAP use:
 //
-//   ╭─────────────────────────────╮
-//   │ NAVY HEADER (HEADER_BG)     │  back arrow · logo
-//   │ Sign in                     │  title + one line, sentence case
-//   │ Business Portal             │
-//   ╰─────────────────────────────╯  the app header's 26pt corner
-//   │ grey canvas, white cards    │  48dp fields, label above, error below
-//   │ Help · Privacy · Version    │  help/legal line at the end of the page
+//   ┌─────────────────────────────┐
+//   │ ← ▣ FinMatrix               │  slim brand bar, the app header's navy
 //   ├─────────────────────────────┤
-//   │ [        Sign in        ]   │  sticky action bar: one navy primary
+//   │ Business Portal             │  quiet label
+//   │ Sign in                     │  plain title, sentence case
+//   │ Use the email address …     │
+//   │                             │
+//   │ Email address               │  48dp fields straight on the white page
+//   │ [                       ]   │
+//   │ Password                    │
+//   │ [                       ]   │
+//   │            Forgot password? │
+//   │ [        Sign in        ]   │  the button under the last field
+//   │                             │
+//   │ Help · Privacy · Version    │
 //   └─────────────────────────────┘
 //
-// What it no longer carries: uppercase pills with glowing dots, icon tiles as
-// decoration, arrows on buttons, trust badges, a 40pt hero title. Navy marks
-// the header and the one primary action; status colours state facts only.
+// No floating or overlapping cards, tinted icon tiles, glowing pills, arrows
+// on buttons or trust badges. Navy marks the brand bar and the one primary
+// action; status colours state facts only. Long forms pin their action bar.
 
 import { HEADER_BG, HEADER_RADIUS, THEME } from '../../theme';
 
@@ -38,7 +44,8 @@ export const AUTH = {
     radius: HEADER_RADIUS,
   },
 
-  canvas: colors.background,
+  // Sign-in pages are white: the fields sit on the page.
+  canvas: colors.surface,
   surface: colors.surface,
   /** Pressed rows and quiet fills. */
   sunken: colors.neutral50,
@@ -59,8 +66,6 @@ export const AUTH = {
 
   brand: colors.primary,
   brandDark: colors.primaryDark,
-  /** Quiet navy tint behind a row's icon. */
-  brandTint: colors.primaryLight,
 
   // ── Status tints (facts only: an error, a warning, a success) ──
   // `info` is neutral grey: a hint is not good news, so it is not green.
@@ -85,7 +90,6 @@ export const AUTH = {
   /** The form column on a tablet or the web build. */
   maxWidth: 440,
 
-  cardShadow: THEME.shadows.xs,
 } as const;
 
 export type AuthTone = 'success' | 'info' | 'warning' | 'error';

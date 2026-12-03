@@ -2,8 +2,8 @@
 // FinMatrix — Welcome (first launch)
 // ═══════════════════════════════════════════════════════
 // One calm page, shown once: what FinMatrix is, in one sentence and three
-// plain lines, and the two ways forward — in the navy frame every screen after
-// it uses. It used to be four dark slides of
+// plain lines, and the two ways forward — on the same page every sign-in
+// screen after it uses (brand bar, title, content, actions). It used to be four dark slides of
 // invented dashboards ("Rs 2.4M revenue", made-up shop names), a different
 // accent colour on each and a button that changed colour with them — the
 // look of a marketing reel, not of the software a business keeps its books in.
@@ -14,11 +14,9 @@
 
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Feather } from '@expo/vector-icons';
-import { AuthLayout, AuthFooterBar, AuthCard, AUTH, AUTH_OVERLAP } from '../../components/auth/AuthUI';
-import BrandMark from '../../Custom-Components/BrandMark';
+import { AuthLayout, AuthHeader, AuthFooterBar, AUTH } from '../../components/auth/AuthUI';
 import { THEME } from '../../theme';
 import { useAppDispatch } from '../../hooks/useReduxHooks';
 import { setOnboardingSeen, setSelectedRole } from '../Auth/authSlice';
@@ -62,23 +60,12 @@ const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <AuthLayout
-      overlap
       inlineActions
       header={
-        <View style={styles.hero}>
-          <SafeAreaView edges={['top']} style={styles.heroInner}>
-            <View style={styles.brand} accessible accessibilityLabel="FinMatrix">
-              <BrandMark size={30} color={AUTH.header.title} />
-              <Text style={styles.brandName}>FinMatrix</Text>
-            </View>
-            <Text style={styles.statement} accessibilityRole="header">
-              Accounting, inventory and deliveries for distribution businesses.
-            </Text>
-            <Text style={styles.sub}>
-              Sales, purchases, stock and riders on one set of books, in your own currency.
-            </Text>
-          </SafeAreaView>
-        </View>
+        <AuthHeader
+          title="Accounting, inventory and deliveries for distribution businesses."
+          subtitle="Sales, purchases, stock and riders on one set of books, in your own currency."
+        />
       }
       footer={
         <AuthFooterBar
@@ -86,16 +73,14 @@ const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
           secondary={{ label: 'Register your business', onPress: register }}
         />
       }>
-      <AuthCard padded={false}>
+      <View style={styles.list}>
         {CAPABILITIES.map((c, i) => (
           <View key={c.text} style={[styles.row, i > 0 && styles.rowDivided]}>
-            <View style={styles.rowIcon}>
-              <Feather name={c.icon} size={18} color={AUTH.brand} />
-            </View>
+            <Feather name={c.icon} size={22} color={AUTH.ink[700]} style={styles.rowIcon} />
             <Text style={styles.rowText}>{c.text}</Text>
           </View>
         ))}
-      </AuthCard>
+      </View>
     </AuthLayout>
   );
 };
@@ -103,52 +88,20 @@ const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
 const { typography } = THEME;
 
 const styles = StyleSheet.create({
-  hero: {
-    backgroundColor: AUTH.header.bg,
-    borderBottomLeftRadius: AUTH.header.radius,
-    borderBottomRightRadius: AUTH.header.radius,
-    overflow: 'hidden',
-  },
-  heroInner: {
-    width: '100%',
-    maxWidth: AUTH.maxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: AUTH.space.xl,
-    paddingTop: AUTH.space.xxl,
-    // The capability card rises over this edge (AuthLayout overlap).
-    paddingBottom: AUTH.space.xxxl + AUTH_OVERLAP,
-  },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.sm + 2 },
-  brandName: { ...typography.h3, fontFamily: AUTH.font, color: AUTH.header.title },
-  statement: {
-    ...typography.h1,
-    fontWeight: typography.h2.fontWeight,
-    fontFamily: AUTH.font,
-    color: AUTH.header.title,
-    marginTop: AUTH.space.xxxl,
-  },
-  sub: {
-    ...typography.bodyMd,
-    fontFamily: AUTH.font,
-    color: AUTH.header.subtitle,
-    marginTop: AUTH.space.md,
+  list: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: AUTH.line,
+    marginBottom: AUTH.space.xl,
   },
   row: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: AUTH.space.md,
-    paddingHorizontal: AUTH.space.lg,
-    paddingVertical: AUTH.space.md + 2,
+    alignItems: 'flex-start',
+    gap: AUTH.space.lg,
+    paddingVertical: AUTH.space.lg,
   },
   rowDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: AUTH.line },
-  rowIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: AUTH.radius.md,
-    backgroundColor: AUTH.brandTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  rowIcon: { marginTop: 1 },
   rowText: { ...typography.bodyMd, flex: 1, fontFamily: AUTH.font, color: AUTH.ink[900] },
 });
 

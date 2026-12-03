@@ -1,9 +1,10 @@
 // ═══════════════════════════════════════════════════════
 // FinMatrix — Auth UI kit
 // ═══════════════════════════════════════════════════════
-// The signed-out screens, in the same frame as the signed-in app: the navy
-// header, a grey canvas with white cards, and a sticky action bar. See
-// authTokens.ts for the anatomy. Standard shape:
+// The signed-out screens, laid out as an enterprise sign-in page: a slim navy
+// brand bar (the app's header colour), then a flat white page — the title,
+// the fields straight on the page, the button under the last field. No
+// floating cards, overlaps or decorative tiles. See authTokens.ts. Shape:
 //
 //   <AuthLayout
 //     header={<AuthHeader title subtitle onBack />}
@@ -56,14 +57,8 @@ export const APP_VERSION: string = appConfig.expo?.version ?? '1.0.0';
 // Layout — header, scrolling page, actions
 // ───────────────────────────────────────────────
 
-/** How far the first card rises over the header's bottom edge. */
-export const AUTH_OVERLAP = 40;
-
-/** What AuthLayout tells the header and the action bar it contains. */
-const LayoutContext = createContext<{ overlap: boolean; inline: boolean }>({
-  overlap: false,
-  inline: false,
-});
+/** Whether the action bar is pinned (default) or sits in the page. */
+const LayoutContext = createContext<{ inline: boolean }>({ inline: false });
 
 export const AuthLayout: React.FC<{
   header?: React.ReactNode;
@@ -76,12 +71,6 @@ export const AuthLayout: React.FC<{
   refreshControl?: React.ComponentProps<typeof ScrollView>['refreshControl'];
   /** The Help · Privacy · Version line at the end of the page. */
   legal?: boolean;
-  /**
-   * The first card rises over the header's bottom edge, so the header and the
-   * form read as one unit. Only for pages that open with a card: text would
-   * land on the navy.
-   */
-  overlap?: boolean;
   /**
    * The actions follow the content instead of being pinned to the bottom. For
    * short pages — sign-in, reset, status — where a pinned bar leaves the
@@ -97,35 +86,32 @@ export const AuthLayout: React.FC<{
   contentStyle,
   refreshControl,
   legal = true,
-  overlap = false,
   inlineActions = false,
 }) => (
-  <LayoutContext.Provider value={{ overlap, inline: false }}>
-    <View style={s.root}>
-      <StatusBar barStyle="light-content" backgroundColor={AUTH.header.bg} />
-      <KeyboardAvoidingView
+  <View style={s.root}>
+    <StatusBar barStyle="light-content" backgroundColor={AUTH.header.bg} />
+    <KeyboardAvoidingView
+      style={s.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {header}
+      <ScrollView
+        ref={scrollRef}
         style={s.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        {header}
-        <ScrollView
-          ref={scrollRef}
-          style={[s.flex, overlap && s.scrollOverlap]}
-          contentContainerStyle={[s.body, overlap && s.bodyOverlap, contentStyle]}
-          showsVerticalScrollIndicator={false}
-          refreshControl={refreshControl}
-          keyboardShouldPersistTaps="handled">
-          <View style={s.column}>{children}</View>
-          {inlineActions && footer ? (
-            <LayoutContext.Provider value={{ overlap, inline: true }}>
-              <View style={s.column}>{footer}</View>
-            </LayoutContext.Provider>
-          ) : null}
-          {legal ? <AuthLegal style={s.legalInPage} /> : null}
-        </ScrollView>
-        {!inlineActions ? footer : null}
-      </KeyboardAvoidingView>
-    </View>
-  </LayoutContext.Provider>
+        contentContainerStyle={[s.body, contentStyle]}
+        showsVerticalScrollIndicator={false}
+        refreshControl={refreshControl}
+        keyboardShouldPersistTaps="handled">
+        <View style={s.column}>{children}</View>
+        {inlineActions && footer ? (
+          <LayoutContext.Provider value={{ inline: true }}>
+            <View style={s.column}>{footer}</View>
+          </LayoutContext.Provider>
+        ) : null}
+        {legal ? <AuthLegal style={s.legalInPage} /> : null}
+      </ScrollView>
+      {!inlineActions ? footer : null}
+    </KeyboardAvoidingView>
+  </View>
 );
 
 // ───────────────────────────────────────────────
@@ -135,23 +121,19 @@ export const AuthLayout: React.FC<{
 export const AuthHeader: React.FC<{
   title: string;
   subtitle?: string;
-  /**
-   * Where the user is — "Business Portal", "Free trial". A quiet line above
-   * the title in sentence case: it orients, it is not a status badge.
-   */
+  /** Where the user is — "Business Portal". A quiet line above the title. */
   pill?: string;
   onBack?: () => void;
-  /** A thin progress bar and "Step 2 of 3". */
+  /** "Step 2 of 3" with a thin progress line. */
   step?: { current: number; total: number };
   /** Hide the logo (screens deep in a flow may). */
   brand?: boolean;
-}> = ({ title, subtitle, pill, onBack, step, brand = true }) => {
-  const { overlap } = useContext(LayoutContext);
-  return (
-  <View style={[s.header, overlap && s.headerOverlap]}>
-    <SafeAreaView edges={['top']} style={s.headerInner}>
-      <View style={s.column}>
-        <View style={s.topBar}>
+}> = ({ title, subtitle, pill, onBack, step, brand = true }) => (
+  <View>
+    {/* The brand bar: the app header's navy, slim and flat. */}
+    <View style={s.bar}>
+      <SafeAreaView edges={['top']}>
+        <View style={[s.column, s.barRow]}>
           {onBack ? (
             <Pressable
               onPress={onBack}
@@ -159,40 +141,43 @@ export const AuthHeader: React.FC<{
               accessibilityLabel="Go back"
               hitSlop={8}
               style={({ pressed }) => [s.backBtn, pressed && s.pressed]}>
-              <Feather name="arrow-left" size={24} color={AUTH.header.title} />
+              <Feather name="arrow-left" size={22} color={AUTH.header.title} />
             </Pressable>
           ) : null}
           {brand ? (
             <View style={s.brand} accessible accessibilityLabel="FinMatrix">
-              <BrandMark size={24} color={AUTH.header.title} />
+              <BrandMark size={20} color={AUTH.header.title} />
               <Text style={s.brandName}>FinMatrix</Text>
             </View>
           ) : null}
         </View>
+      </SafeAreaView>
+    </View>
 
-        {pill ? <Text style={s.eyebrow}>{pill}</Text> : null}
-        <Text style={[s.title, !pill && s.titleAlone]} accessibilityRole="header">
-          {title}
-        </Text>
-        {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
-
+    {/* The page title, on the page. */}
+    <View style={s.titleArea}>
+      <View style={s.column}>
         {step ? (
           <View style={s.stepRow} accessible accessibilityLabel={`Step ${step.current} of ${step.total}`}>
+            <Text style={s.stepLabel}>
+              Step {step.current} of {step.total}
+            </Text>
             <View style={s.stepSegs}>
               {Array.from({ length: step.total }, (_, i) => (
                 <View key={i} style={[s.stepSeg, i < step.current && s.stepSegOn]} />
               ))}
             </View>
-            <Text style={s.stepLabel}>
-              Step {step.current} of {step.total}
-            </Text>
           </View>
         ) : null}
+        {pill ? <Text style={s.eyebrow}>{pill}</Text> : null}
+        <Text style={s.title} accessibilityRole="header">
+          {title}
+        </Text>
+        {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
       </View>
-    </SafeAreaView>
+    </View>
   </View>
-  );
-};
+);
 
 // ───────────────────────────────────────────────
 // Actions — a button, and the bar that lays them out
@@ -784,11 +769,7 @@ export const AuthOptionCard: React.FC<{
   const Body = (
     <>
       <View style={s.optionHead}>
-        {icon ? (
-          <View style={s.optionIcon}>
-            <Feather name={icon} size={18} color={AUTH.brand} />
-          </View>
-        ) : null}
+        {icon ? <Feather name={icon} size={22} color={AUTH.ink[700]} style={s.optionIcon} /> : null}
         <View style={s.optionHeadText}>
           <View style={s.optionTitleRow}>
             <Text style={s.optionTitle}>{title}</Text>
@@ -870,11 +851,7 @@ export const AuthLinkList: React.FC<{ rows: AuthLinkRow[]; style?: StyleProp<Vie
         accessibilityLabel={r.description ? `${r.title}. ${r.description}` : r.title}
         accessibilityHint={r.accessibilityHint}
         style={({ pressed }) => [s.linkRow, i > 0 && s.linkRowDivided, pressed && s.linkRowPressed]}>
-        {r.icon ? (
-          <View style={s.linkIcon}>
-            <Feather name={r.icon} size={18} color={AUTH.brand} />
-          </View>
-        ) : null}
+        {r.icon ? <Feather name={r.icon} size={22} color={AUTH.ink[700]} style={s.linkIcon} /> : null}
         <View style={s.linkText}>
           <Text style={s.linkTitle}>{r.title}</Text>
           {r.description ? <Text style={s.linkDescription}>{r.description}</Text> : null}
@@ -960,25 +937,16 @@ const s = StyleSheet.create({
   flex: { flex: 1 },
   body: {
     flexGrow: 1,
-    paddingTop: AUTH.space.xl,
+    paddingTop: AUTH.space.sm,
     paddingBottom: AUTH.space.lg,
-    paddingHorizontal: AUTH.space.lg,
+    paddingHorizontal: AUTH.space.xl,
   },
   column: { width: '100%', maxWidth: AUTH.maxWidth, alignSelf: 'center' },
   pressed: { opacity: 0.6 },
 
-  // ── Header (the signed-in app's: navy, 26pt corner) ──
-  header: {
-    backgroundColor: AUTH.header.bg,
-    borderBottomLeftRadius: AUTH.header.radius,
-    borderBottomRightRadius: AUTH.header.radius,
-    overflow: 'hidden',
-  },
-  headerInner: {
-    paddingHorizontal: AUTH.space.xl,
-    paddingBottom: AUTH.space.xxl,
-  },
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.md, minHeight: 56 },
+  // ── Brand bar + title ──
+  bar: { backgroundColor: AUTH.header.bg, paddingHorizontal: AUTH.space.xl },
+  barRow: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.sm, minHeight: 52 },
   backBtn: {
     width: 40,
     height: 40,
@@ -987,37 +955,31 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.sm },
-  brandName: { ...typography.h4, fontFamily: AUTH.font, color: AUTH.header.title },
+  brandName: { ...typography.labelLg, fontFamily: AUTH.font, color: AUTH.header.title },
+  titleArea: {
+    backgroundColor: AUTH.surface,
+    paddingHorizontal: AUTH.space.xl,
+    paddingTop: AUTH.space.xxl + AUTH.space.xs,
+    paddingBottom: AUTH.space.lg,
+  },
   eyebrow: {
     ...typography.labelMd,
     fontFamily: AUTH.font,
-    color: AUTH.header.eyebrow,
-    marginTop: AUTH.space.xl,
+    color: AUTH.ink[500],
+    marginBottom: AUTH.space.xs,
   },
-  title: {
-    ...typography.h1,
-    fontWeight: typography.displaySm.fontWeight,
-    fontFamily: AUTH.font,
-    color: AUTH.header.title,
-    marginTop: AUTH.space.xs,
-  },
-  titleAlone: { marginTop: AUTH.space.xl },
+  title: { ...typography.displaySm, fontFamily: AUTH.font, color: AUTH.ink[900] },
   subtitle: {
     ...typography.bodyMd,
     fontFamily: AUTH.font,
-    color: AUTH.header.subtitle,
-    marginTop: AUTH.space.sm,
+    color: AUTH.ink[500],
+    marginTop: AUTH.space.xs + 2,
   },
-  stepRow: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.md, marginTop: AUTH.space.lg },
-  stepSegs: { flexDirection: 'row', gap: AUTH.space.xs + 2, flex: 1 },
-  stepSeg: { flex: 1, height: 3, borderRadius: 2, backgroundColor: AUTH.header.stepOff },
-  stepSegOn: { backgroundColor: AUTH.header.title },
-  stepLabel: { ...typography.labelSm, fontFamily: AUTH.font, color: AUTH.header.eyebrow },
-
-  // ── Overlap: the first card over the header's edge ──
-  headerOverlap: { paddingBottom: AUTH_OVERLAP },
-  scrollOverlap: { marginTop: -AUTH_OVERLAP },
-  bodyOverlap: { paddingTop: 0 },
+  stepRow: { gap: AUTH.space.sm, marginBottom: AUTH.space.lg },
+  stepSegs: { flexDirection: 'row', gap: AUTH.space.xs },
+  stepSeg: { flex: 1, height: 3, borderRadius: 2, backgroundColor: AUTH.line },
+  stepSegOn: { backgroundColor: AUTH.brand },
+  stepLabel: { ...typography.labelSm, fontFamily: AUTH.font, color: AUTH.ink[500] },
 
   // ── Action bar ──
   footer: {
@@ -1092,15 +1054,9 @@ const s = StyleSheet.create({
   legalText: { ...typography.caption, fontFamily: AUTH.font, color: AUTH.ink[500], paddingHorizontal: AUTH.space.xs },
 
   // ── Cards + fields ──
-  card: {
-    backgroundColor: AUTH.surface,
-    borderRadius: AUTH.radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: AUTH.line,
-    marginBottom: AUTH.space.lg,
-    ...AUTH.cardShadow,
-  },
-  cardPadded: { padding: AUTH.space.lg, paddingBottom: AUTH.space.xs },
+  // A group of fields on the page — no box around it.
+  card: { marginBottom: AUTH.space.sm },
+  cardPadded: {},
   label: {
     ...typography.labelMd,
     fontFamily: AUTH.font,
@@ -1108,12 +1064,14 @@ const s = StyleSheet.create({
     marginBottom: AUTH.space.xs + 2,
   },
   sectionLabel: {
-    ...typography.h5,
+    ...typography.h4,
     fontFamily: AUTH.font,
-    color: AUTH.ink[700],
+    color: AUTH.ink[900],
     marginTop: AUTH.space.sm,
-    marginBottom: AUTH.space.sm,
-    marginLeft: AUTH.space.xs,
+    marginBottom: AUTH.space.md,
+    paddingTop: AUTH.space.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: AUTH.line,
   },
   field: { marginBottom: AUTH.space.lg },
   inputWrap: {
@@ -1275,13 +1233,10 @@ const s = StyleSheet.create({
 
   // ── Lists (steps, timeline) ──
   list: {
-    backgroundColor: AUTH.surface,
-    borderRadius: AUTH.radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: AUTH.line,
-    paddingHorizontal: AUTH.space.lg,
     marginBottom: AUTH.space.lg,
-    ...AUTH.cardShadow,
   },
   listRow: {
     flexDirection: 'row',
@@ -1310,26 +1265,17 @@ const s = StyleSheet.create({
   // ── Option ──
   option: {
     backgroundColor: AUTH.surface,
-    borderRadius: AUTH.radius.lg,
+    borderRadius: AUTH.radius.md,
     borderWidth: 1,
-    borderColor: AUTH.line,
+    borderColor: AUTH.lineStrong,
     paddingHorizontal: AUTH.space.lg,
     paddingVertical: AUTH.space.md + 2,
     marginBottom: AUTH.space.md,
-    ...AUTH.cardShadow,
   },
   optionSelected: { borderColor: AUTH.brand, borderWidth: 2, paddingHorizontal: AUTH.space.lg - 1, paddingVertical: AUTH.space.md + 1 },
   optionPressed: { backgroundColor: AUTH.sunken },
   optionHead: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.md },
-  optionIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: AUTH.radius.md,
-    backgroundColor: AUTH.brandTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'flex-start',
-  },
+  optionIcon: { alignSelf: 'flex-start', marginTop: 1 },
   optionHeadText: { flex: 1, gap: 2 },
   optionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.sm, flexWrap: 'wrap' },
   optionTitle: { ...typography.h4, fontFamily: AUTH.font, color: AUTH.ink[900] },
@@ -1354,36 +1300,24 @@ const s = StyleSheet.create({
   optionFeatureText: { ...typography.bodySm, flex: 1, fontFamily: AUTH.font, color: AUTH.ink[700] },
 
   // ── Link list ──
+  // Rows divided by hairlines across the column — a list, not boxes.
   linkList: {
-    backgroundColor: AUTH.surface,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: AUTH.line,
-    borderRadius: AUTH.radius.lg,
-    overflow: 'hidden',
     marginBottom: AUTH.space.lg,
-    ...AUTH.cardShadow,
   },
   linkRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: AUTH.space.md,
+    gap: AUTH.space.lg,
     minHeight: 72,
-    paddingHorizontal: AUTH.space.lg,
-    paddingVertical: AUTH.space.md + 2,
+    paddingVertical: AUTH.space.lg,
     backgroundColor: AUTH.surface,
   },
-  // Divider starts after the icon, the way a settings list draws it.
   linkRowDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: AUTH.line },
   linkRowPressed: { backgroundColor: AUTH.sunken },
-  linkIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: AUTH.radius.md,
-    backgroundColor: AUTH.brandTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'flex-start',
-  },
+  linkIcon: { alignSelf: 'flex-start', marginTop: 1 },
   linkNote: { ...typography.caption, fontFamily: AUTH.font, color: AUTH.ink[500], marginTop: 2 },
   linkText: { flex: 1, gap: 2 },
   linkTitle: { ...typography.h4, fontFamily: AUTH.font, color: AUTH.ink[900] },

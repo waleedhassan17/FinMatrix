@@ -146,7 +146,6 @@ const SignUpScreen: React.FC<Props> = ({ navigation, route }) => {
 
   return (
     <AuthLayout
-      overlap
       header={
         <AuthHeader
           title="Create your account"
