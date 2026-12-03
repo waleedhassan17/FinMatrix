@@ -299,7 +299,6 @@ const CreateCompanyScreen: React.FC<Props> = ({ navigation, route }) => {
       }>
       {submitError ? <AuthNotice tone="error" message={submitError} /> : null}
 
-      <AuthSectionLabel>Business</AuthSectionLabel>
       <AuthCard>
         <AuthField
           label="Business name"

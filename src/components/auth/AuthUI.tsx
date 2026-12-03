@@ -129,11 +129,12 @@ export const AuthHeader: React.FC<{
   /** Hide the logo (screens deep in a flow may). */
   brand?: boolean;
 }> = ({ title, subtitle, pill, onBack, step, brand = true }) => (
-  <View>
-    {/* The brand bar: the app header's navy, slim and flat. */}
-    <View style={s.bar}>
-      <SafeAreaView edges={['top']}>
-        <View style={[s.column, s.barRow]}>
+  // The app header's navy, flat-edged, carrying the page's title the way every
+  // signed-in screen's header does. The page below it is plain white.
+  <View style={s.header}>
+    <SafeAreaView edges={['top']}>
+      <View style={s.column}>
+        <View style={s.barRow}>
           {onBack ? (
             <Pressable
               onPress={onBack}
@@ -146,36 +147,33 @@ export const AuthHeader: React.FC<{
           ) : null}
           {brand ? (
             <View style={s.brand} accessible accessibilityLabel="FinMatrix">
-              <BrandMark size={20} color={AUTH.header.title} />
+              <BrandMark size={22} color={AUTH.header.title} />
               <Text style={s.brandName}>FinMatrix</Text>
             </View>
           ) : null}
         </View>
-      </SafeAreaView>
-    </View>
 
-    {/* The page title, on the page. */}
-    <View style={s.titleArea}>
-      <View style={s.column}>
-        {step ? (
-          <View style={s.stepRow} accessible accessibilityLabel={`Step ${step.current} of ${step.total}`}>
-            <Text style={s.stepLabel}>
-              Step {step.current} of {step.total}
-            </Text>
-            <View style={s.stepSegs}>
-              {Array.from({ length: step.total }, (_, i) => (
-                <View key={i} style={[s.stepSeg, i < step.current && s.stepSegOn]} />
-              ))}
+        <View style={s.titleBlock}>
+          {pill ? <Text style={s.eyebrow}>{pill}</Text> : null}
+          <Text style={s.title} accessibilityRole="header">
+            {title}
+          </Text>
+          {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
+          {step ? (
+            <View style={s.stepRow} accessible accessibilityLabel={`Step ${step.current} of ${step.total}`}>
+              <View style={s.stepSegs}>
+                {Array.from({ length: step.total }, (_, i) => (
+                  <View key={i} style={[s.stepSeg, i < step.current && s.stepSegOn]} />
+                ))}
+              </View>
+              <Text style={s.stepLabel}>
+                Step {step.current} of {step.total}
+              </Text>
             </View>
-          </View>
-        ) : null}
-        {pill ? <Text style={s.eyebrow}>{pill}</Text> : null}
-        <Text style={s.title} accessibilityRole="header">
-          {title}
-        </Text>
-        {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
+          ) : null}
+        </View>
       </View>
-    </View>
+    </SafeAreaView>
   </View>
 );
 
@@ -937,16 +935,16 @@ const s = StyleSheet.create({
   flex: { flex: 1 },
   body: {
     flexGrow: 1,
-    paddingTop: AUTH.space.sm,
+    paddingTop: AUTH.space.xxl,
     paddingBottom: AUTH.space.lg,
     paddingHorizontal: AUTH.space.xl,
   },
   column: { width: '100%', maxWidth: AUTH.maxWidth, alignSelf: 'center' },
   pressed: { opacity: 0.6 },
 
-  // ── Brand bar + title ──
-  bar: { backgroundColor: AUTH.header.bg, paddingHorizontal: AUTH.space.xl },
-  barRow: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.sm, minHeight: 52 },
+  // ── Header: navy, flat edge, the page title in it ──
+  header: { backgroundColor: AUTH.header.bg, paddingHorizontal: AUTH.space.xl },
+  barRow: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.sm, minHeight: 56 },
   backBtn: {
     width: 40,
     height: 40,
@@ -955,31 +953,31 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.sm },
-  brandName: { ...typography.labelLg, fontFamily: AUTH.font, color: AUTH.header.title },
-  titleArea: {
-    backgroundColor: AUTH.surface,
-    paddingHorizontal: AUTH.space.xl,
-    paddingTop: AUTH.space.xxl + AUTH.space.xs,
-    paddingBottom: AUTH.space.lg,
-  },
+  brandName: { ...typography.h4, fontFamily: AUTH.font, color: AUTH.header.title },
+  titleBlock: { paddingTop: AUTH.space.lg, paddingBottom: AUTH.space.xxl + AUTH.space.xs },
   eyebrow: {
     ...typography.labelMd,
     fontFamily: AUTH.font,
-    color: AUTH.ink[500],
+    color: AUTH.header.eyebrow,
     marginBottom: AUTH.space.xs,
   },
-  title: { ...typography.displaySm, fontFamily: AUTH.font, color: AUTH.ink[900] },
+  title: {
+    ...typography.h1,
+    fontWeight: typography.displaySm.fontWeight,
+    fontFamily: AUTH.font,
+    color: AUTH.header.title,
+  },
   subtitle: {
     ...typography.bodyMd,
     fontFamily: AUTH.font,
-    color: AUTH.ink[500],
-    marginTop: AUTH.space.xs + 2,
+    color: AUTH.header.subtitle,
+    marginTop: AUTH.space.sm,
   },
-  stepRow: { gap: AUTH.space.sm, marginBottom: AUTH.space.lg },
-  stepSegs: { flexDirection: 'row', gap: AUTH.space.xs },
-  stepSeg: { flex: 1, height: 3, borderRadius: 2, backgroundColor: AUTH.line },
-  stepSegOn: { backgroundColor: AUTH.brand },
-  stepLabel: { ...typography.labelSm, fontFamily: AUTH.font, color: AUTH.ink[500] },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.md, marginTop: AUTH.space.lg },
+  stepSegs: { flexDirection: 'row', gap: AUTH.space.xs + 2, flex: 1 },
+  stepSeg: { flex: 1, height: 3, borderRadius: 2, backgroundColor: AUTH.header.stepOff },
+  stepSegOn: { backgroundColor: AUTH.header.title },
+  stepLabel: { ...typography.labelSm, fontFamily: AUTH.font, color: AUTH.header.eyebrow },
 
   // ── Action bar ──
   footer: {
