@@ -18,12 +18,10 @@ import { useNavigation } from '@react-navigation/native';
 import {
   AuthFooterBar,
   AuthHeader,
-  AuthIconTile,
   AuthLayout,
+  AuthLinkList,
   AuthNotice,
-  AuthOptionCard,
   AUTH,
-  StatusPill,
 } from '../../../components/auth/AuthUI';
 import ActivationRequestModal from '../../../components/launch/ActivationRequestModal';
 import { bootstrapSession } from '../../../components/app-container/appContainerSlice';
@@ -109,11 +107,6 @@ const AccountStatusScreen: React.FC = () => {
         />
       }
     >
-      <View style={S.head}>
-        <AuthIconTile icon={view.icon} tone={state === 'suspended' || state === 'deactivated' ? 'warning' : 'error'} />
-        <StatusPill label={view.title} tone={ended ? 'error' : 'warning'} />
-      </View>
-
       <Text style={[S.body]} testID="status-body">
         {ended && !isOwner ? LAUNCH.staffEndedBody : view.body}
       </Text>
@@ -121,31 +114,33 @@ const AccountStatusScreen: React.FC = () => {
       {inReview ? <AuthNotice tone="info" message={LAUNCH.activationPending} style={S.gap} /> : null}
 
       {ended && isOwner ? (
-        <View style={S.actions}>
-          <AuthOptionCard
-            icon="download"
-            title={LAUNCH.downloadData}
-            selectable={false}
-            trailing="chevron"
-            onPress={() => navigation.navigate('BackupExport')}
-          />
-          {!inReview && user?.companyId ? (
-            <AuthOptionCard
-              icon="check-circle"
-              title={LAUNCH.requestActivation}
-              selectable={false}
-              trailing="chevron"
-              onPress={() => setOpen(true)}
-            />
-          ) : null}
-          <AuthOptionCard
-            icon="calendar"
-            title={LAUNCH.bookCall}
-            selectable={false}
-            trailing="chevron"
-            onPress={() => open_(`${WEB_APP_URL}/book-demo`)}
-          />
-        </View>
+        <AuthLinkList
+          style={S.actions}
+          rows={[
+            {
+              key: 'download',
+              icon: 'download',
+              title: LAUNCH.downloadData,
+              onPress: () => navigation.navigate('BackupExport'),
+            },
+            ...(!inReview && user?.companyId
+              ? [
+                  {
+                    key: 'activate',
+                    icon: 'check-circle' as const,
+                    title: LAUNCH.requestActivation,
+                    onPress: () => setOpen(true),
+                  },
+                ]
+              : []),
+            {
+              key: 'call',
+              icon: 'calendar',
+              title: LAUNCH.bookCall,
+              onPress: () => open_(`${WEB_APP_URL}/book-demo`),
+            },
+          ]}
+        />
       ) : null}
 
       {(config.supportEmail || config.supportWhatsapp) && (
@@ -181,15 +176,14 @@ const AccountStatusScreen: React.FC = () => {
 };
 
 const S = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.lg, marginVertical: AUTH.space.xl },
   body: {
     ...THEME.typography.bodySm,
     fontFamily: AUTH.font,
     lineHeight: 22,
-    color: AUTH.ink[500],
+    color: AUTH.ink[700],
   },
   gap: { marginTop: AUTH.space.lg },
-  actions: { marginTop: AUTH.space.xl, gap: AUTH.space.md },
+  actions: { marginTop: AUTH.space.xl },
   support: { marginTop: AUTH.space.xl, gap: AUTH.space.xs },
   supportLabel: { ...THEME.typography.labelSm, color: AUTH.ink[500] },
   link: { ...THEME.typography.labelMd, color: THEME.colors.primary },

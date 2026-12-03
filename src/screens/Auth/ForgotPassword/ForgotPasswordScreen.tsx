@@ -11,7 +11,7 @@
 // return to a form holding a spent reset token.
 
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   authForgotPassword,
@@ -23,9 +23,9 @@ import { selectSelectedRole } from '../authSlice';
 import {
   AuthLayout,
   AuthHeader,
+  AuthCard,
   AuthFooterBar,
   AuthField,
-  AuthIconTile,
   AuthNotice,
   AuthHelpCard,
   AuthChecklist,
@@ -34,16 +34,16 @@ import {
   AUTH
 } from '../../../components/auth/AuthUI';
 import type { RootStackParamList, UserRole } from '../../../types';
+import { PASSWORD_REGEX } from '../../../models/authModel';
 import { THEME } from '../../../theme';
 
-const { typography } = THEME;
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ForgotPassword'>;
 
 type Step = 'request' | 'otp' | 'reset';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8}$/;
+
 const RESEND_COOLDOWN = 60;
 
 const STEP_INDEX: Record<Step, number> = { request: 1, otp: 2, reset: 3 };
@@ -218,17 +218,16 @@ const ForgotPasswordScreen: React.FC<Props> = ({ navigation }) => {
     <AuthLayout
       header={
         <AuthHeader
-          pill="Reset Password"
           title={COPY[step].title}
           subtitle={COPY[step].subtitle}
-          onBack={step === 'request' ? handleBack : handleBack}
+          onBack={handleBack}
           step={{ current: STEP_INDEX[step], total: 3 }}
         />
       }
       footer={
         <AuthFooterBar
           primary={primary}
-          secondary={{ label: 'Back to Sign In', onPress: goToSignIn }}
+          secondary={{ label: 'Back to sign in', onPress: goToSignIn }}
         />
       }>
       {error ? <AuthNotice tone="error" message={error} /> : null}
@@ -241,78 +240,91 @@ const ForgotPasswordScreen: React.FC<Props> = ({ navigation }) => {
 
       {step === 'request' && (
         <>
-          <AuthIconTile icon="mail" style={styles.tile} />
-          <AuthField
-            label="Email address"
-            value={email}
-            onChangeText={t => {
-              setEmail(t);
-              clearError();
-            }}
-            placeholder="you@company.com"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            onSubmitEditing={handleRequest}
-            returnKeyType="send"
-          />
+          <AuthCard>
+            <AuthField
+              label="Email address"
+              value={email}
+              onChangeText={t => {
+                setEmail(t);
+                clearError();
+              }}
+              placeholder="name@company.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="emailAddress"
+              onSubmitEditing={handleRequest}
+              returnKeyType="send"
+            />
+          </AuthCard>
+
           <AuthHelpCard message="Codes expire after 10 minutes. Use the address tied to your FinMatrix workspace." />
         </>
       )}
 
       {step === 'otp' && (
         <>
-          <Text style={styles.label}>6-digit code</Text>
-          <OtpInput
-            value={otp}
-            onChange={t => {
-              setOtp(t);
-              clearError();
-            }}
-            error={!!error}
-            autoFocus
-          />
-          <View style={styles.resendRow}>
-            <Text style={styles.resendHint}>Didn&apos;t get the code?</Text>
-            <Text
-              style={[styles.resendAction, cooldown > 0 && styles.resendDisabled]}
-              onPress={cooldown > 0 ? undefined : handleResend}
-              accessibilityRole="button">
-              {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
-            </Text>
-          </View>
+          <AuthCard>
+            <Text style={styles.label}>6-digit code</Text>
+            <OtpInput
+              value={otp}
+              onChange={t => {
+                setOtp(t);
+                clearError();
+              }}
+              error={!!error}
+              autoFocus
+            />
+            <View style={styles.resendRow}>
+              <Text style={styles.resendHint}>Didn&apos;t get the code?</Text>
+              <Pressable
+                onPress={cooldown > 0 ? undefined : handleResend}
+                disabled={cooldown > 0}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: cooldown > 0 }}
+                style={styles.resendHit}>
+                <Text style={[styles.resendAction, cooldown > 0 && styles.resendDisabled]}>
+                  {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
+                </Text>
+              </Pressable>
+            </View>
+          </AuthCard>
         </>
       )}
 
       {step === 'reset' && (
         <>
-          <AuthField
-            label="New password"
-            value={password}
-            onChangeText={t => {
-              setPassword(t);
-              clearError();
-            }}
-            placeholder="Enter a new password"
-            secure
-            autoCapitalize="none"
-          />
-          <PasswordStrength score={score} label={STRENGTH_LABELS[score]} />
-          <AuthChecklist items={rules} />
-          <View style={styles.gap} />
-          <AuthField
-            label="Confirm password"
-            value={confirm}
-            onChangeText={t => {
-              setConfirm(t);
-              clearError();
-            }}
-            placeholder="Re-enter your password"
-            secure
-            autoCapitalize="none"
-            onSubmitEditing={handleReset}
-            returnKeyType="done"
-          />
+          <AuthCard>
+            <AuthField
+              label="New password"
+              value={password}
+              onChangeText={t => {
+                setPassword(t);
+                clearError();
+              }}
+              secure
+              autoCapitalize="none"
+              autoComplete="new-password"
+              textContentType="newPassword"
+            />
+            <PasswordStrength score={score} label={STRENGTH_LABELS[score]} />
+            <AuthChecklist items={rules} />
+            <AuthField
+              label="Confirm password"
+              value={confirm}
+              onChangeText={t => {
+                setConfirm(t);
+                clearError();
+              }}
+              secure
+              autoCapitalize="none"
+              autoComplete="new-password"
+              textContentType="newPassword"
+              onSubmitEditing={handleReset}
+              returnKeyType="done"
+            />
+          </AuthCard>
         </>
       )}
     </AuthLayout>
@@ -320,7 +332,6 @@ const ForgotPasswordScreen: React.FC<Props> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  tile: { marginBottom: AUTH.space.xl },
   label: {
     ...THEME.typography.labelMd,
     fontFamily: AUTH.font,
@@ -331,16 +342,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: AUTH.space.lg,
+    marginTop: AUTH.space.sm,
   },
+  resendHit: { minHeight: 44, justifyContent: 'center' },
   resendHint: { ...THEME.typography.bodySm, fontFamily: AUTH.font, color: AUTH.ink[500] },
   resendAction: {
     ...THEME.typography.labelMd,
     fontFamily: AUTH.font,
     color: AUTH.brand,
   },
-  resendDisabled: { ...typography.labelSm, color: AUTH.ink[400] },
-  gap: { height: AUTH.space.xl }
+  resendDisabled: { color: AUTH.ink[500] },
 });
 
 export default ForgotPasswordScreen;

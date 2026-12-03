@@ -36,7 +36,7 @@ const SVG_FONT =
     ? '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
     : undefined;
 
-const rs = (n: number) => parenNegative(n, 'Rs ');
+const rs = (n: number) => parenNegative(n);
 
 /** Cash in wears the brand's teal, cash out its navy — the website's pair. The balance line is the navy. */
 export const CASH_IN_COLOR = CATEGORY_PALETTE[1];

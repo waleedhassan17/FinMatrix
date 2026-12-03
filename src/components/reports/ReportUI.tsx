@@ -45,6 +45,7 @@ import {
 import AssessmentPill from './AssessmentPill';
 import Sparkline from './Sparkline';
 import { parenNegative } from './reportFormat';
+import { currencyPrefix } from '../../utils/currency';
 
 // Re-exported so every screen has one import site for the reports kit.
 export { parenNegative, asOfLabel, rangeLabel, reconcile, formatRatio, refreshingOverContent } from './reportFormat';
@@ -466,7 +467,7 @@ export const TieOutBadge: React.FC<{
       : state === 'ties'
         ? label ?? 'Ties'
         : gap !== undefined && gap !== null && gap !== 0
-          ? `${label ? `${label} — ` : ''}Gap ${parenNegative(gap, 'Rs ')}`
+          ? `${label ? `${label} — ` : ''}Gap ${parenNegative(gap)}`
           : label
             ? `${label} — does not tie`
             : 'Out of balance';
@@ -1308,7 +1309,7 @@ export const StatementRow: React.FC<{
   isGrand,
   prior,
   showPrior,
-  currency = 'Rs ',
+  currency = currencyPrefix(),
   onToggle,
   expanded,
   onPress,

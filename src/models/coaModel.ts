@@ -239,7 +239,7 @@ export const validateAccount = (
 
   // Opening balance (create only; if provided must be numeric)
   if (!options.isEdit && data.openingBalance.trim()) {
-    const cleaned = data.openingBalance.replace(/[,\s]/g, '').replace(/^Rs\.?/i, '');
+    const cleaned = data.openingBalance.replace(/[,\s]/g, '').replace(/^(?:Rs\.?|[A-Za-z]{3})/, '');
     if (isNaN(Number(cleaned))) {
       errors.openingBalance = 'Enter a valid number';
     }
@@ -249,7 +249,7 @@ export const validateAccount = (
 };
 
 const openingAmount = (value: string): number =>
-  Number(value.replace(/[,\s]/g, '').replace(/^Rs\.?/i, '')) || 0;
+  Number(value.replace(/[,\s]/g, '').replace(/^(?:Rs\.?|[A-Za-z]{3})/, '')) || 0;
 
 /**
  * Form → POST /accounts, with the DTO's names: `accountNumber`, the label as

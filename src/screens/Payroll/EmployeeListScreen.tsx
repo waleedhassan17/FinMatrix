@@ -14,7 +14,7 @@ import { ReportContainer, ReportHeader, HeaderIconButton, HeaderAction, Badge, E
 const { typography } = THEME;
 
 type Nav = NativeStackNavigationProp<MoreStackParamList>;
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 const EmployeeListScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();

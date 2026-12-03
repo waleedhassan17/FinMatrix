@@ -119,15 +119,15 @@ export function buildStatementHtml(data: StatementData, company: CompanyInfo = D
           <td>${esc(formatDate(line.date))}</td>
           <td>${esc(line.label)}</td>
           <td>${esc(line.reference)}</td>
-          <td class="num">${line.type === 'charge' ? esc(formatCurrency(line.amount, 'Rs ')) : ''}</td>
-          <td class="num">${line.type === 'credit' ? esc(formatCurrency(line.amount, 'Rs ')) : ''}</td>
-          <td class="num">${esc(formatCurrency(running, 'Rs '))}</td>
+          <td class="num">${line.type === 'charge' ? esc(formatCurrency(line.amount)) : ''}</td>
+          <td class="num">${line.type === 'credit' ? esc(formatCurrency(line.amount)) : ''}</td>
+          <td class="num">${esc(formatCurrency(running))}</td>
         </tr>`;
     })
     .join('');
   const vendor = data.party === 'vendor';
   const summaryRow = (label: string, value: number) =>
-    `<tr><td>${esc(label)}</td><td class="num">${esc(formatCurrency(value, 'Rs '))}</td></tr>`;
+    `<tr><td>${esc(label)}</td><td class="num">${esc(formatCurrency(value))}</td></tr>`;
 
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"/><style>
@@ -157,7 +157,7 @@ export function buildStatementHtml(data: StatementData, company: CompanyInfo = D
   <table>
     <thead><tr><th>Date</th><th>Type</th><th>Reference</th><th class="num">${vendor ? 'Billed' : 'Invoiced'}</th><th class="num">Paid &amp; credited</th><th class="num">Balance</th></tr></thead>
     <tbody>
-      <tr><td>${esc(formatDate(data.startDate))}</td><td colspan="4">Opening balance</td><td class="num">${esc(formatCurrency(data.openingBalance, 'Rs '))}</td></tr>
+      <tr><td>${esc(formatDate(data.startDate))}</td><td colspan="4">Opening balance</td><td class="num">${esc(formatCurrency(data.openingBalance))}</td></tr>
       ${rows || '<tr><td colspan="6" class="muted">No activity in this period.</td></tr>'}
     </tbody>
   </table>
@@ -167,7 +167,7 @@ export function buildStatementHtml(data: StatementData, company: CompanyInfo = D
     ${summaryRow(vendor ? 'Payments made' : 'Payments received', data.totalReceived)}
     ${data.totalCredited ? summaryRow(vendor ? 'Vendor credits' : 'Credit memos', data.totalCredited) : ''}
     ${data.totalRefunded ? summaryRow('Refunds paid', data.totalRefunded) : ''}
-    <tr class="total"><td>Closing balance</td><td class="num">${esc(formatCurrency(data.closingBalance, 'Rs '))}</td></tr>
+    <tr class="total"><td>Closing balance</td><td class="num">${esc(formatCurrency(data.closingBalance))}</td></tr>
   </table>
 </body></html>`;
 }

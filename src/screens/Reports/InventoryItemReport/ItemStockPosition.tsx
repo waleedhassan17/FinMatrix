@@ -46,7 +46,7 @@ const ItemStockPosition: React.FC<Props> = ({ facts, onHand, cover, sinceSold })
   return (
     <SectionCard title="Stock position" icon="package" right={<AssessmentPill assessment={cover?.assessment ?? null} />}>
       <Text style={styles.onHand}>{onHand === null ? '—' : unitsText(onHand, uom)}</Text>
-      {facts ? <Text style={styles.sub}>{formatCurrency(facts.stockValue, 'Rs ')} at average cost</Text> : null}
+      {facts ? <Text style={styles.sub}>{formatCurrency(facts.stockValue)} at average cost</Text> : null}
 
       {meter && onHand !== null ? (
         <View style={styles.meterBox}>

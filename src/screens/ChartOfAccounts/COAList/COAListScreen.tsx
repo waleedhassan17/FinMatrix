@@ -48,6 +48,7 @@ import {
   ACCENT,
   HeaderAction
 } from '../../../components/reports/ReportUI';
+import { currencyPrefix } from '../../../utils/currency';
 
 // ── Constants ─────────────────────────────────────────
 const TYPE_COLORS: Record<AccountType, string> = {
@@ -80,15 +81,15 @@ const formatBalance = (balance: number): string => {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return balance < 0 ? `-Rs ${abs}` : `Rs ${abs}`;
+  return balance < 0 ? `-${currencyPrefix()}${abs}` : `${currencyPrefix()}${abs}`;
 };
 
 const fmtCompact = (n: number): string => {
   const abs = Math.abs(n);
   const sign = n < 0 ? '-' : '';
-  if (abs >= 1_000_000) return `${sign}Rs ${(abs / 1_000_000).toFixed(1)}M`;
-  if (abs >= 1_000) return `${sign}Rs ${(abs / 1_000).toFixed(1)}K`;
-  return `${sign}Rs ${Math.round(abs)}`;
+  if (abs >= 1_000_000) return `${sign}${currencyPrefix()}${(abs / 1_000_000).toFixed(1)}M`;
+  if (abs >= 1_000) return `${sign}${currencyPrefix()}${(abs / 1_000).toFixed(1)}K`;
+  return `${sign}${currencyPrefix()}${Math.round(abs)}`;
 };
 
 interface Section {

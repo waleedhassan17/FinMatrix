@@ -163,7 +163,7 @@ const VendorListScreen: React.FC = () => {
         <View>
           <Text style={styles.cardFooterLabel}>Balance</Text>
           <Text style={[styles.cardFooterValue, { color: vendor.balance > 0 ? colors.danger : colors.success }]}>
-            {formatCurrency(vendor.balance, 'Rs ')}
+            {formatCurrency(vendor.balance)}
           </Text>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
@@ -205,7 +205,7 @@ const VendorListScreen: React.FC = () => {
           items={[
             {
               label: 'You owe',
-              value: formatCurrency(totalOwed, 'Rs '),
+              value: formatCurrency(totalOwed),
               caption: 'Vendor balances',
             },
             {

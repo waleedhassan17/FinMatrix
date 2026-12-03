@@ -1,31 +1,34 @@
 // ═══════════════════════════════════════════════════════
 // FinMatrix — Auth UI kit
 // ═══════════════════════════════════════════════════════
-// Implements the approved auth/onboarding design. See authTokens.ts for the
-// anatomy diagram. Standard screen shape:
+// The signed-out screens, in the same frame as the signed-in app: the navy
+// header, a grey canvas with white cards, and a sticky action bar. See
+// authTokens.ts for the anatomy. Standard shape:
 //
 //   <AuthLayout
-//     header={<AuthHeader pill title subtitle step={{current,total}} onBack />}
-//     footer={<AuthFooterBar primary={{...}} secondary={{...}} note />}
+//     header={<AuthHeader title subtitle onBack />}
+//     footer={<AuthFooterBar primary={{...}} secondary={{...}} />}
 //   >
-//     ...body cards
+//     ...fields
 //   </AuthLayout>
 //
-// AuthLayout pins the header to the top and the footer to the bottom, and
-// scrolls only the body between them — so the primary action stays reachable
-// on long forms without the user hunting for it.
+// AuthLayout keeps the header at the top and the action bar at the bottom, and
+// scrolls only the page between them — the primary action stays in reach on
+// long forms. The Help · Privacy · Version line closes every page.
 
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
+  FlatList,
   TextInput,
   Pressable,
   ActivityIndicator,
   Modal,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   StatusBar,
   type StyleProp,
@@ -34,20 +37,23 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
-import { AUTH, type AuthTone } from './authTokens';
+import appConfig from '../../../app.json';
+import { AUTH, AUTH_LINKS, type AuthTone } from './authTokens';
 import { THEME } from '../../theme';
 import BrandMark from '../../Custom-Components/BrandMark';
+import { COUNTRIES } from '../../config/countries';
 
-// The auth flow keeps its own colour world (AUTH); type comes from the
-// app scale so the flow is not a second typographic system.
 const { typography } = THEME;
 
-export { AUTH, AUTH_DS, type AuthTone } from './authTokens';
+export { AUTH, AUTH_DS, AUTH_LINKS, type AuthTone } from './authTokens';
 
 type FeatherName = React.ComponentProps<typeof Feather>['name'];
 
+/** The build's version (app.json, which the native build takes it from), for the footer line. */
+export const APP_VERSION: string = appConfig.expo?.version ?? '1.0.0';
+
 // ───────────────────────────────────────────────
-// Layout — fixed header, scrolling body, sticky footer
+// Layout — top bar, scrolling page, sticky action bar
 // ───────────────────────────────────────────────
 
 export const AuthLayout: React.FC<{
@@ -59,7 +65,9 @@ export const AuthLayout: React.FC<{
   /** Pull-to-refresh. Passed through so screens never nest a second
    *  ScrollView inside this one. */
   refreshControl?: React.ComponentProps<typeof ScrollView>['refreshControl'];
-}> = ({ header, footer, children, scrollRef, contentStyle, refreshControl }) => (
+  /** The Help · Privacy · Version line at the end of the page. */
+  legal?: boolean;
+}> = ({ header, footer, children, scrollRef, contentStyle, refreshControl, legal = true }) => (
   <View style={s.root}>
     <StatusBar barStyle="light-content" backgroundColor={AUTH.header.bg} />
     <KeyboardAvoidingView
@@ -74,6 +82,7 @@ export const AuthLayout: React.FC<{
         refreshControl={refreshControl}
         keyboardShouldPersistTaps="handled">
         <View style={s.column}>{children}</View>
+        {legal ? <AuthLegal style={s.legalInPage} /> : null}
       </ScrollView>
       {footer}
     </KeyboardAvoidingView>
@@ -81,79 +90,70 @@ export const AuthLayout: React.FC<{
 );
 
 // ───────────────────────────────────────────────
-// Header
+// Top bar + page title
 // ───────────────────────────────────────────────
 
 export const AuthHeader: React.FC<{
   title: string;
   subtitle?: string;
-  /** Uppercase status chip, top-right. */
+  /**
+   * Where the user is — "Business Portal", "Free trial". A quiet line above
+   * the title in sentence case: it orients, it is not a status badge.
+   */
   pill?: string;
   onBack?: () => void;
+  /** A thin progress bar and "Step 2 of 3". */
   step?: { current: number; total: number };
-  /** Hide the wordmark on screens deep in a flow. */
+  /** Hide the logo (screens deep in a flow may). */
   brand?: boolean;
 }> = ({ title, subtitle, pill, onBack, step, brand = true }) => (
   <View style={s.header}>
-    <SafeAreaView
-      edges={['top']}
-      // With no back chip and no pill there is no top row, and the first line
-      // (the wordmark) would sit against the status bar.
-      style={[s.headerInner, !onBack && !pill && s.headerInnerBare]}>
-      {(onBack || pill) && (
-        <View style={s.headerTop}>
+    <SafeAreaView edges={['top']} style={s.headerInner}>
+      <View style={s.column}>
+        <View style={s.topBar}>
           {onBack ? (
             <Pressable
               onPress={onBack}
-              hitSlop={12}
               accessibilityRole="button"
               accessibilityLabel="Go back"
-              style={({ pressed }) => [s.backChip, pressed && s.pressed]}>
-              <Feather name="arrow-left" size={19} color={AUTH.header.title} />
+              hitSlop={8}
+              style={({ pressed }) => [s.backBtn, pressed && s.pressed]}>
+              <Feather name="arrow-left" size={24} color={AUTH.header.title} />
             </Pressable>
-          ) : (
-            <View />
-          )}
-          {pill ? (
-            <View style={s.pill}>
-              <View style={s.pillDot} />
-              <Text style={s.pillText}>{pill}</Text>
+          ) : null}
+          {brand ? (
+            <View style={s.brand} accessible accessibilityLabel="FinMatrix">
+              <BrandMark size={22} color={AUTH.header.title} />
+              <Text style={s.brandName}>FinMatrix</Text>
             </View>
           ) : null}
         </View>
-      )}
 
-      {brand ? (
-        <View style={s.brand} accessible accessibilityLabel="FinMatrix">
-          <BrandMark size={26} color={AUTH.header.title} />
-          <Text style={s.brandName}>FinMatrix</Text>
-        </View>
-      ) : null}
+        {pill ? <Text style={s.eyebrow}>{pill}</Text> : null}
+        <Text style={s.title} accessibilityRole="header">
+          {title}
+        </Text>
+        {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
 
-      <Text style={s.headerTitle}>{title}</Text>
-      {subtitle ? <Text style={s.headerSub}>{subtitle}</Text> : null}
-
-      {step ? (
-        <View style={s.stepRow}>
-          <View style={s.stepSegs}>
-            {Array.from({ length: step.total }, (_, i) => (
-              <View
-                key={i}
-                style={[s.stepSeg, i < step.current && s.stepSegOn]}
-              />
-            ))}
+        {step ? (
+          <View style={s.stepRow} accessible accessibilityLabel={`Step ${step.current} of ${step.total}`}>
+            <View style={s.stepSegs}>
+              {Array.from({ length: step.total }, (_, i) => (
+                <View key={i} style={[s.stepSeg, i < step.current && s.stepSegOn]} />
+              ))}
+            </View>
+            <Text style={s.stepLabel}>
+              Step {step.current} of {step.total}
+            </Text>
           </View>
-          <Text style={s.stepLabel}>
-            Step {step.current} of {step.total}
-          </Text>
-        </View>
-      ) : null}
+        ) : null}
+      </View>
     </SafeAreaView>
   </View>
 );
 
 // ───────────────────────────────────────────────
-// Sticky footer
+// Sticky action bar
 // ───────────────────────────────────────────────
 
 export interface FooterAction {
@@ -165,17 +165,18 @@ export interface FooterAction {
 }
 
 export const AuthFooterBar: React.FC<{
-  /** Omit on a screen whose body holds its actions (e.g. tap-to-open cards). */
+  /** Omit on a screen whose body holds its actions (e.g. tap-to-open rows). */
   primary?: FooterAction;
   secondary?: { label: string; onPress: () => void; disabled?: boolean };
-  /** "New here? Register" — a way into the other path, above the note. */
+  /** "New to FinMatrix? Register your business" — the way into the other path. */
   prompt?: AuthPromptProps;
+  /** A short line under the actions, e.g. "We'll email you a code". */
   note?: string;
-  /** Suppress the trailing arrow on the primary button. */
+  /** Kept for older call sites; buttons never carry an arrow now. */
   noArrow?: boolean;
-}> = ({ primary, secondary, prompt, note, noArrow = false }) => (
-  <View style={s.footer}>
-    <SafeAreaView edges={['bottom']}>
+}> = ({ primary, secondary, prompt, note }) => (
+  <SafeAreaView edges={['bottom']} style={s.footer}>
+    <View style={s.column}>
       {primary ? (
         <Pressable
           onPress={primary.onPress}
@@ -192,18 +193,15 @@ export const AuthFooterBar: React.FC<{
           ]}>
           {primary.loading ? (
             <>
-              <ActivityIndicator size="small" color={AUTH.header.title} />
+              <ActivityIndicator size="small" color={THEME.colors.neutral0} />
               {primary.loadingLabel ? (
                 <Text style={s.primaryLabel}>{primary.loadingLabel}</Text>
               ) : null}
             </>
           ) : (
-            <>
-              <Text style={s.primaryLabel}>{primary.label}</Text>
-              {!noArrow ? (
-                <Feather name="arrow-right" size={18} color={AUTH.header.title} />
-              ) : null}
-            </>
+            <Text style={s.primaryLabel} numberOfLines={1}>
+              {primary.label}
+            </Text>
           )}
         </Pressable>
       ) : null}
@@ -212,41 +210,25 @@ export const AuthFooterBar: React.FC<{
         <Pressable
           onPress={secondary.onPress}
           disabled={secondary.disabled}
-          hitSlop={8}
           accessibilityRole="button"
-          style={({ pressed }) => [s.secondaryBtn, pressed && s.pressed]}>
-          <Text
-            style={[
-              s.secondaryLabel,
-              secondary.disabled && s.secondaryLabelDisabled,
-            ]}>
+          accessibilityState={{ disabled: secondary.disabled }}
+          style={({ pressed }) => [s.secondaryBtn, pressed && s.secondaryBtnPressed]}>
+          <Text style={[s.secondaryLabel, secondary.disabled && s.secondaryLabelDisabled]}>
             {secondary.label}
           </Text>
         </Pressable>
       ) : null}
 
-      {prompt ? (
-        <AuthPrompt
-          {...prompt}
-          style={[s.footerPrompt, !!primary && s.footerPromptAfterButton]}
-        />
-      ) : null}
+      {prompt ? <AuthPrompt {...prompt} style={s.footerPrompt} /> : null}
 
-      {note ? (
-        <View style={s.footerNote}>
-          <Feather name="lock" size={11} color={AUTH.ink[400]} />
-          <Text style={s.footerNoteText}>{note}</Text>
-        </View>
-      ) : null}
-    </SafeAreaView>
-  </View>
+      {note ? <Text style={s.footerNote}>{note}</Text> : null}
+    </View>
+  </SafeAreaView>
 );
 
 // ───────────────────────────────────────────────
-// Prompt — "Don't have an account? Create account"
+// Prompt — "New to FinMatrix? Register your business"
 // ───────────────────────────────────────────────
-// One line that points at the flow's other path. Every screen that offers one
-// says it this way, so the link is always the same weight in the same place.
 
 export interface AuthPromptProps {
   text: string;
@@ -258,9 +240,35 @@ export interface AuthPromptProps {
 export const AuthPrompt: React.FC<AuthPromptProps> = ({ text, action, onPress, style }) => (
   <View style={[s.prompt, style]}>
     <Text style={s.promptText}>{text} </Text>
-    <Text style={s.promptLink} onPress={onPress} accessibilityRole="button">
-      {action}
-    </Text>
+    <Pressable onPress={onPress} accessibilityRole="link" style={s.promptHit}>
+      <Text style={s.promptLink}>{action}</Text>
+    </Pressable>
+  </View>
+);
+
+// ───────────────────────────────────────────────
+// Help · Privacy · Version
+// ───────────────────────────────────────────────
+
+export const AuthLegal: React.FC<{ style?: StyleProp<ViewStyle> }> = ({ style }) => (
+  <View style={[s.legal, style]}>
+    <Pressable
+      onPress={() => Linking.openURL(AUTH_LINKS.help)}
+      accessibilityRole="link"
+      accessibilityHint="Emails FinMatrix support"
+      style={s.legalHit}>
+      <Text style={s.legalLink}>Help</Text>
+    </Pressable>
+    <Text style={s.legalDot}>·</Text>
+    <Pressable
+      onPress={() => Linking.openURL(AUTH_LINKS.privacy)}
+      accessibilityRole="link"
+      accessibilityHint="Opens the privacy policy"
+      style={s.legalHit}>
+      <Text style={s.legalLink}>Privacy</Text>
+    </Pressable>
+    <Text style={s.legalDot}>·</Text>
+    <Text style={s.legalText}>Version {APP_VERSION}</Text>
   </View>
 );
 
@@ -268,23 +276,17 @@ export const AuthPrompt: React.FC<AuthPromptProps> = ({ text, action, onPress, s
 // Building blocks
 // ───────────────────────────────────────────────
 
-/** 48px rounded tile with a tinted icon — the flow's section marker. */
+/**
+ * Retired: a tinted icon tile was decoration, not information. Kept so older
+ * call sites compile; renders nothing.
+ */
 export const AuthIconTile: React.FC<{
   icon: FeatherName;
   tone?: AuthTone | 'brand';
   style?: StyleProp<ViewStyle>;
-}> = ({ icon, tone = 'brand', style }) => {
-  const p =
-    tone === 'brand'
-      ? { bg: AUTH.mint, fg: AUTH.brand }
-      : { bg: AUTH.status[tone].bg, fg: AUTH.status[tone].accent };
-  return (
-    <View style={[s.tile, { backgroundColor: p.bg }, style]}>
-      <Feather name={icon} size={22} color={p.fg} />
-    </View>
-  );
-};
+}> = () => null;
 
+/** A white card on the grey canvas — one group of related content. */
 export const AuthCard: React.FC<{
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -298,24 +300,22 @@ export const AuthLabel: React.FC<{ children: string; style?: StyleProp<ViewStyle
   style,
 }) => <Text style={[s.label, style as never]}>{children}</Text>;
 
-/** Small-caps section rule, e.g. ADDRESS / WHAT HAPPENS NEXT. */
-export const AuthSectionLabel: React.FC<{ children: string; rule?: boolean }> = ({
-  children,
-  rule = true,
-}) => (
-  <View style={s.sectionLabelRow}>
-    <Text style={s.sectionLabel}>{children}</Text>
-    {rule ? <View style={s.sectionRule} /> : null}
-  </View>
+/** A section heading inside a form: sentence case, no rule, no capitals. */
+export const AuthSectionLabel: React.FC<{ children: string; rule?: boolean }> = ({ children }) => (
+  <Text style={s.sectionLabel} accessibilityRole="header">
+    {children}
+  </Text>
 );
 
 export interface AuthFieldProps extends TextInputProps {
   label?: string;
   error?: string;
   hint?: string;
-  /** Password field: renders the Show/Hide affordance. */
+  /** Password field: renders the Show/Hide control. */
   secure?: boolean;
   right?: React.ReactNode;
+  /** Something fixed before the text, e.g. a dial code. */
+  left?: React.ReactNode;
 }
 
 export const AuthField: React.FC<AuthFieldProps> = ({
@@ -324,6 +324,7 @@ export const AuthField: React.FC<AuthFieldProps> = ({
   hint,
   secure = false,
   right,
+  left,
   style,
   ...rest
 }) => {
@@ -333,12 +334,8 @@ export const AuthField: React.FC<AuthFieldProps> = ({
   return (
     <View style={s.field}>
       {label ? <Text style={s.label}>{label}</Text> : null}
-      <View
-        style={[
-          s.inputWrap,
-          focused && s.inputWrapFocus,
-          !!error && s.inputWrapError,
-        ]}>
+      <View style={[s.inputWrap, focused && s.inputWrapFocus, !!error && s.inputWrapError]}>
+        {left}
         <TextInput
           style={[s.input, style]}
           placeholderTextColor={AUTH.ink[400]}
@@ -357,7 +354,6 @@ export const AuthField: React.FC<AuthFieldProps> = ({
         {secure ? (
           <Pressable
             onPress={() => setReveal(v => !v)}
-            hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={reveal ? 'Hide password' : 'Show password'}
             style={s.showBtn}>
@@ -376,78 +372,207 @@ export const AuthField: React.FC<AuthFieldProps> = ({
   );
 };
 
+export interface AuthSelectOption {
+  label: string;
+  value: string;
+  /** A second, quieter column: a dial code, a currency code. */
+  detail?: string;
+}
 
 /**
- * Dropdown styled exactly like AuthField, so a form reads as one control set
- * rather than a mix of input libraries. Opens a simple sheet of options.
+ * A picker styled exactly like AuthField. Opens a sheet of options; long lists
+ * (countries, currencies, time zones) pass `searchable` for a filter box.
  */
 export const AuthSelect: React.FC<{
   label?: string;
   value: string;
-  options: { label: string; value: string }[];
+  options: AuthSelectOption[];
   onChange: (value: string) => void;
   placeholder?: string;
   error?: string;
   hint?: string;
-}> = ({ label, value, options, onChange, placeholder = 'Select…', error, hint }) => {
+  searchable?: boolean;
+  /** What the closed control shows, when it differs from the option label. */
+  display?: string;
+  /** Renders the control without the label/margins, e.g. inside a field. */
+  compact?: boolean;
+  testID?: string;
+}> = ({
+  label,
+  value,
+  options,
+  onChange,
+  placeholder = 'Select…',
+  error,
+  hint,
+  searchable = false,
+  display,
+  compact = false,
+  testID,
+}) => {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const current = options.find(o => o.value === value);
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter(
+      o => o.label.toLowerCase().includes(q) || (o.detail ?? '').toLowerCase().includes(q),
+    );
+  }, [options, query]);
+
+  const close = () => {
+    setOpen(false);
+    setQuery('');
+  };
+
+  const control = (
+    <Pressable
+      onPress={() => setOpen(true)}
+      accessibilityRole="button"
+      accessibilityLabel={label ? `${label}: ${current?.label ?? placeholder}` : current?.label ?? placeholder}
+      testID={testID}
+      style={compact ? s.selectCompact : [s.inputWrap, !!error && s.inputWrapError]}>
+      <Text
+        style={[compact ? s.selectCompactValue : s.selectValue, !current && s.selectPlaceholder]}
+        numberOfLines={1}>
+        {display ?? current?.label ?? placeholder}
+      </Text>
+      <Feather name="chevron-down" size={18} color={AUTH.ink[500]} />
+    </Pressable>
+  );
+
+  const sheet = (
+    <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
+      <Pressable style={s.sheetBackdrop} onPress={close}>
+        <Pressable style={s.sheet} onPress={e => e.stopPropagation()}>
+          <View style={s.sheetHead}>
+            <Text style={s.sheetTitle}>{label ?? placeholder}</Text>
+            <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close" style={s.sheetClose}>
+              <Feather name="x" size={20} color={AUTH.ink[700]} />
+            </Pressable>
+          </View>
+          {searchable ? (
+            <View style={s.sheetSearch}>
+              <Feather name="search" size={16} color={AUTH.ink[500]} />
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Search"
+                placeholderTextColor={AUTH.ink[400]}
+                style={s.sheetSearchInput}
+                autoCorrect={false}
+                autoCapitalize="none"
+                accessibilityLabel={`Search ${label ?? 'options'}`}
+              />
+            </View>
+          ) : null}
+          <FlatList
+            data={filtered}
+            keyExtractor={o => o.value}
+            keyboardShouldPersistTaps="handled"
+            initialNumToRender={20}
+            style={s.sheetList}
+            ItemSeparatorComponent={() => <View style={s.sheetDivider} />}
+            ListEmptyComponent={<Text style={s.sheetEmpty}>No matches</Text>}
+            renderItem={({ item: o }) => {
+              const on = o.value === value;
+              return (
+                <Pressable
+                  onPress={() => {
+                    onChange(o.value);
+                    close();
+                  }}
+                  style={({ pressed }) => [s.sheetRow, pressed && s.sheetRowPressed]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}>
+                  <Text style={[s.sheetRowText, on && s.sheetRowTextOn]} numberOfLines={1}>
+                    {o.label}
+                  </Text>
+                  {o.detail ? <Text style={s.sheetRowDetail}>{o.detail}</Text> : null}
+                  {on ? <Feather name="check" size={18} color={AUTH.brand} /> : null}
+                </Pressable>
+              );
+            }}
+          />
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+
+  if (compact) {
+    return (
+      <>
+        {control}
+        {sheet}
+      </>
+    );
+  }
 
   return (
     <View style={s.field}>
       {label ? <Text style={s.label}>{label}</Text> : null}
-      <Pressable
-        onPress={() => setOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel={label ?? placeholder}
-        style={[s.inputWrap, !!error && s.inputWrapError]}>
-        <Text style={[s.selectValue, !current && s.selectPlaceholder]} numberOfLines={1}>
-          {current?.label ?? placeholder}
-        </Text>
-        <Feather name="chevron-down" size={18} color={AUTH.ink[400]} />
-      </Pressable>
+      {control}
       {error ? (
         <Text style={s.fieldError}>{error}</Text>
       ) : hint ? (
         <Text style={s.fieldHint}>{hint}</Text>
       ) : null}
-
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={s.sheetBackdrop} onPress={() => setOpen(false)}>
-          <Pressable style={s.sheet} onPress={e => e.stopPropagation()}>
-            {label ? <Text style={s.sheetTitle}>{label}</Text> : null}
-            <ScrollView style={s.sheetList} keyboardShouldPersistTaps="handled">
-              {options.map(o => {
-                const on = o.value === value;
-                return (
-                  <Pressable
-                    key={o.value}
-                    onPress={() => {
-                      onChange(o.value);
-                      setOpen(false);
-                    }}
-                    style={({ pressed }) => [s.sheetRow, pressed && s.sheetRowPressed]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}>
-                    <Text style={[s.sheetRowText, on && s.sheetRowTextOn]}>{o.label}</Text>
-                    {on ? <Feather name="check" size={17} color={AUTH.brand} /> : null}
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      {sheet}
     </View>
   );
 };
 
-/** Tinted notice with an icon — replaces floating toasts and browser dialogs. */
+const DIAL_OPTIONS: AuthSelectOption[] = COUNTRIES.map(c => ({
+  label: c.name,
+  value: c.code,
+  detail: c.dialCode,
+}));
+
+/**
+ * A phone number from any country: the dial code (picked by country, since
+ * several share one) and the number as it is written locally. The form joins
+ * them into E.164 with utils/phone.ts joinPhone.
+ */
+export const AuthPhoneField: React.FC<
+  Omit<AuthFieldProps, 'left' | 'value' | 'onChangeText'> & {
+    /** ISO country whose dial code is shown. */
+    country: string;
+    onCountryChange: (code: string) => void;
+    value: string;
+    onChangeText: (national: string) => void;
+  }
+> = ({ country, onCountryChange, ...field }) => {
+  const dial = COUNTRIES.find(c => c.code === country)?.dialCode ?? '+';
+  return (
+    <AuthField
+      keyboardType="phone-pad"
+      textContentType="telephoneNumber"
+      autoComplete="tel"
+      {...field}
+      left={
+        <View style={s.dialWrap}>
+          <AuthSelect
+            compact
+            label="Country code"
+            value={country}
+            options={DIAL_OPTIONS}
+            onChange={onCountryChange}
+            display={dial}
+            searchable
+          />
+        </View>
+      }
+    />
+  );
+};
+
+/** A notice: what happened, and the one thing to do about it. */
 export const AuthNotice: React.FC<{
   tone?: AuthTone;
   message: string;
   title?: string;
-  /** The one thing to do about it, e.g. "Go to Staff Portal". */
+  /** The one thing to do about it, e.g. "Go to Staff sign-in". */
   action?: { label: string; onPress: () => void };
   /** Overrides the tone's icon when the tone's default would mislead. */
   icon?: FeatherName;
@@ -455,14 +580,15 @@ export const AuthNotice: React.FC<{
   style?: StyleProp<ViewStyle>;
 }> = ({ tone = 'info', message, title, action, icon: iconOverride, onDismiss, style }) => {
   const t = AUTH.status[tone];
-  const icon: FeatherName = iconOverride ??
+  const icon: FeatherName =
+    iconOverride ??
     (tone === 'error'
       ? 'alert-circle'
       : tone === 'warning'
-      ? 'clock'
-      : tone === 'success'
-      ? 'check-circle'
-      : 'info');
+        ? 'alert-triangle'
+        : tone === 'success'
+          ? 'check-circle'
+          : 'info');
   return (
     <View
       style={[s.notice, { backgroundColor: t.bg, borderColor: t.border }, style]}
@@ -475,45 +601,38 @@ export const AuthNotice: React.FC<{
         {action ? (
           <Pressable
             onPress={action.onPress}
-            hitSlop={8}
             accessibilityRole="button"
             style={({ pressed }) => [s.noticeAction, pressed && s.pressed]}>
-            <Text style={[s.noticeActionText, { color: t.fg }]}>{action.label}</Text>
-            <Feather name="arrow-right" size={14} color={t.fg} />
+            <Text style={s.noticeActionText}>{action.label}</Text>
           </Pressable>
         ) : null}
       </View>
       {onDismiss ? (
-        <Pressable onPress={onDismiss} hitSlop={10} accessibilityLabel="Dismiss">
-          <Feather name="x" size={15} color={t.fg} />
+        <Pressable onPress={onDismiss} accessibilityLabel="Dismiss" style={s.noticeClose}>
+          <Feather name="x" size={16} color={t.fg} />
         </Pressable>
       ) : null}
     </View>
   );
 };
 
-/** Neutral white helper card (e.g. "Codes expire after 10 minutes"). */
+/** A quiet line of help under a form, e.g. "Codes expire after 10 minutes". */
 export const AuthHelpCard: React.FC<{ message: string }> = ({ message }) => (
-  <View style={s.helpCard}>
-    <Feather name="info" size={15} color={AUTH.ink[400]} style={s.noticeIcon} />
-    <Text style={s.helpText}>{message}</Text>
-  </View>
+  <Text style={s.helpText}>{message}</Text>
 );
 
-/** Requirement checklist — ticks fill in as each rule is satisfied. */
+/** Requirement checklist — each rule ticks as it is met. */
 export const AuthChecklist: React.FC<{
   items: { label: string; met: boolean }[];
 }> = ({ items }) => (
   <View style={s.checklist}>
     {items.map(it => (
-      <View key={it.label} style={s.checkRow}>
-        <View style={[s.checkDot, it.met && s.checkDotOn]}>
-          <Feather
-            name="check"
-            size={11}
-            color={it.met ? AUTH.header.title : AUTH.ink[400]}
-          />
-        </View>
+      <View key={it.label} style={s.checkRow} accessible accessibilityLabel={`${it.label}${it.met ? ', done' : ''}`}>
+        <Feather
+          name={it.met ? 'check' : 'minus'}
+          size={14}
+          color={it.met ? THEME.colors.success : AUTH.ink[400]}
+        />
         <Text style={[s.checkLabel, it.met && s.checkLabelOn]}>{it.label}</Text>
       </View>
     ))}
@@ -522,32 +641,29 @@ export const AuthChecklist: React.FC<{
 
 /** Numbered "what happens next" list. */
 export const AuthSteps: React.FC<{ items: string[] }> = ({ items }) => (
-  <View style={s.stepsList}>
+  <View style={s.list}>
     {items.map((label, i) => (
-      <View key={label} style={[s.stepItem, i > 0 && s.stepItemDivided]}>
-        <View style={s.stepNum}>
-          <Text style={s.stepNumText}>{i + 1}</Text>
-        </View>
-        <Text style={s.stepItemText}>{label}</Text>
+      <View key={label} style={[s.listRow, i > 0 && s.listRowDivided]}>
+        <Text style={s.stepNum}>{i + 1}.</Text>
+        <Text style={s.listText}>{label}</Text>
       </View>
     ))}
   </View>
 );
 
-/** Progress timeline for the approval screen. */
+/** Where an application stands: what is done, what is still to come. */
 export const AuthTimeline: React.FC<{
   items: { title: string; detail?: string; done?: boolean }[];
 }> = ({ items }) => (
-  <View style={s.timeline}>
+  <View style={s.list}>
     {items.map((it, i) => (
-      <View key={it.title} style={[s.tlRow, i > 0 && s.tlRowDivided]}>
-        <View style={[s.tlDot, it.done && s.tlDotOn]}>
-          <Feather
-            name={it.done ? 'check' : 'circle'}
-            size={it.done ? 12 : 8}
-            color={it.done ? AUTH.header.title : AUTH.ink[400]}
-          />
-        </View>
+      <View key={it.title} style={[s.listRow, i > 0 && s.listRowDivided]}>
+        <Feather
+          name={it.done ? 'check-circle' : 'circle'}
+          size={16}
+          color={it.done ? THEME.colors.success : AUTH.ink[400]}
+          style={s.tlIcon}
+        />
         <View style={s.tlBody}>
           <Text style={[s.tlTitle, !it.done && s.tlTitleMuted]}>{it.title}</Text>
           {it.detail ? <Text style={s.tlDetail}>{it.detail}</Text> : null}
@@ -557,34 +673,27 @@ export const AuthTimeline: React.FC<{
   </View>
 );
 
-/** Dot chips summarising what a card includes. */
+/** What something includes, as one plain sentence rather than a row of chips. */
 export const AuthChips: React.FC<{ items: string[] }> = ({ items }) => (
-  <View style={s.chipRow}>
-    {items.map(label => (
-      <View key={label} style={s.chip}>
-        <View style={s.chipDot} />
-        <Text style={s.chipText}>{label}</Text>
-      </View>
-    ))}
-  </View>
+  <Text style={s.helpText}>Includes {items.join(', ').replace(/, ([^,]*)$/, ' and $1')}.</Text>
 );
 
+/** A status, stated: "Under review", "Rejected". Sentence case, no dot. */
 export const StatusPill: React.FC<{ label: string; tone?: AuthTone }> = ({
   label,
   tone = 'warning',
 }) => {
   const t = AUTH.status[tone];
   return (
-    <View style={[s.statusPill, { backgroundColor: t.bg, borderColor: t.border }]}>
-      <View style={[s.statusDot, { backgroundColor: t.accent }]} />
+    <View style={[s.statusBadge, { backgroundColor: t.bg }]}>
       <Text style={[s.statusText, { color: t.fg }]}>{label}</Text>
     </View>
   );
 };
 
 /**
- * Option card: a radio to pick one of several before a Continue button, or —
- * with `trailing="chevron"` — a door that opens on tap, with no Continue.
+ * An option: a radio to pick one of several before a Continue button, or —
+ * with `trailing="chevron"` — a row that opens on tap.
  */
 export const AuthOptionCard: React.FC<{
   title: string;
@@ -592,7 +701,7 @@ export const AuthOptionCard: React.FC<{
   icon?: FeatherName;
   badge?: string;
   features?: string[];
-  /** One line under a hairline, e.g. which credential this door takes. */
+  /** One line under the text, e.g. which credential this door takes. */
   footnote?: { icon: FeatherName; text: string };
   selected?: boolean;
   /** Renders the trailing control. False for a plain card. */
@@ -603,10 +712,10 @@ export const AuthOptionCard: React.FC<{
   accessibilityHint?: string;
   /**
    * Omit to render a non-interactive card. Use that when a separate primary
-   * button already performs the action — two tap targets for one outcome
-   * makes the user wonder whether they differ.
+   * button already performs the action.
    */
   onPress?: () => void;
+  testID?: string;
 }> = ({
   title,
   tagline,
@@ -619,106 +728,131 @@ export const AuthOptionCard: React.FC<{
   trailing = 'radio',
   accessibilityHint,
   onPress,
+  testID,
 }) => {
   const isDoor = trailing === 'chevron';
   const Body = (
     <>
-    <View style={s.optionHead}>
-      {icon ? <AuthIconTile icon={icon} style={s.optionTile} /> : null}
-      <View style={s.optionHeadText}>
-        <View style={s.optionTitleRow}>
-          <Text style={s.optionTitle}>{title}</Text>
-          {badge ? (
-            <View style={s.optionBadge}>
-              <Text style={s.optionBadgeText}>{badge}</Text>
-            </View>
-          ) : null}
+      <View style={s.optionHead}>
+        {icon ? (
+          <View style={s.optionIcon}>
+            <Feather name={icon} size={18} color={AUTH.brand} />
+          </View>
+        ) : null}
+        <View style={s.optionHeadText}>
+          <View style={s.optionTitleRow}>
+            <Text style={s.optionTitle}>{title}</Text>
+            {badge ? <Text style={s.optionBadge}>{badge}</Text> : null}
+          </View>
+          {tagline ? <Text style={s.optionTagline}>{tagline}</Text> : null}
+          {footnote ? <Text style={s.optionFootnote}>{footnote.text}</Text> : null}
         </View>
-        {tagline ? <Text style={s.optionTagline}>{tagline}</Text> : null}
+        {selectable && isDoor ? (
+          <Feather name="chevron-right" size={20} color={AUTH.ink[400]} style={s.optionChevron} />
+        ) : selectable ? (
+          <View style={[s.radio, selected && s.radioOn]}>
+            {selected ? <View style={s.radioInner} /> : null}
+          </View>
+        ) : null}
       </View>
-      {selectable && isDoor ? (
-        <View style={s.chevron}>
-          <Feather name="chevron-right" size={18} color={AUTH.brand} />
-        </View>
-      ) : selectable ? (
-        <View style={[s.radio, selected && s.radioOn]}>
-          {selected ? <View style={s.radioInner} /> : null}
-        </View>
-      ) : null}
-    </View>
 
       {features?.length ? (
         <View style={s.optionFeatures}>
           {features.map(f => (
             <View key={f} style={s.optionFeatureRow}>
-              <Feather name="check" size={13} color={AUTH.brand} />
+              <Feather name="check" size={14} color={AUTH.ink[500]} style={s.optionFeatureIcon} />
               <Text style={s.optionFeatureText}>{f}</Text>
             </View>
           ))}
-        </View>
-      ) : null}
-
-      {footnote ? (
-        <View style={s.optionFootnote}>
-          <Feather name={footnote.icon} size={14} color={AUTH.ink[500]} />
-          <Text style={s.optionFootnoteText}>{footnote.text}</Text>
         </View>
       ) : null}
     </>
   );
 
   if (!onPress) {
-    return <View style={[s.option, selected && s.optionSelected]}>{Body}</View>;
+    return (
+      <View style={[s.option, selected && s.optionSelected]} testID={testID}>
+        {Body}
+      </View>
+    );
   }
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
+      testID={testID}
+      accessibilityRole={isDoor ? 'button' : 'radio'}
       accessibilityLabel={tagline ? `${title}. ${tagline}` : title}
       accessibilityHint={accessibilityHint}
-      accessibilityState={isDoor ? undefined : { selected }}
-      style={({ pressed }) => [
-        s.option,
-        selected && s.optionSelected,
-        pressed && s.optionPressed,
-        pressed && isDoor && s.optionDoorPressed,
-      ]}>
+      accessibilityState={isDoor ? undefined : { selected, checked: selected }}
+      style={({ pressed }) => [s.option, selected && s.optionSelected, pressed && s.optionPressed]}>
       {Body}
     </Pressable>
   );
 };
 
-/** Segmented password-strength meter with a label/value row. */
+export interface AuthLinkRow {
+  key: string;
+  title: string;
+  description?: string;
+  /** A quieter last line, e.g. which credential this door takes. */
+  note?: string;
+  icon?: FeatherName;
+  onPress: () => void;
+  accessibilityHint?: string;
+  testID?: string;
+}
+
+/**
+ * Rows that each open something, on one surface divided by hairlines — the
+ * portal list. One bordered group rather than a stack of boxed cards.
+ */
+export const AuthLinkList: React.FC<{ rows: AuthLinkRow[]; style?: StyleProp<ViewStyle> }> = ({
+  rows,
+  style,
+}) => (
+  <View style={[s.linkList, style]}>
+    {rows.map((r, i) => (
+      <Pressable
+        key={r.key}
+        onPress={r.onPress}
+        testID={r.testID}
+        accessibilityRole="button"
+        accessibilityLabel={r.description ? `${r.title}. ${r.description}` : r.title}
+        accessibilityHint={r.accessibilityHint}
+        style={({ pressed }) => [s.linkRow, i > 0 && s.linkRowDivided, pressed && s.linkRowPressed]}>
+        {r.icon ? (
+          <View style={s.linkIcon}>
+            <Feather name={r.icon} size={18} color={AUTH.brand} />
+          </View>
+        ) : null}
+        <View style={s.linkText}>
+          <Text style={s.linkTitle}>{r.title}</Text>
+          {r.description ? <Text style={s.linkDescription}>{r.description}</Text> : null}
+          {r.note ? <Text style={s.linkNote}>{r.note}</Text> : null}
+        </View>
+        <Feather name="chevron-right" size={20} color={AUTH.ink[400]} />
+      </Pressable>
+    ))}
+  </View>
+);
+
+/** Password strength, in words. The rules themselves are an AuthChecklist. */
 export const PasswordStrength: React.FC<{
   score: 0 | 1 | 2 | 3;
   label: string;
   color?: string;
-}> = ({ score, label, color = AUTH.brand }) => (
-  <View style={s.strength}>
-    <View style={s.strengthSegs}>
-      {[0, 1, 2].map(i => (
-        <View
-          key={i}
-          style={[
-            s.strengthSeg,
-            i < score && { backgroundColor: color },
-          ]}
-        />
-      ))}
-    </View>
-    <View style={s.strengthMeta}>
-      <Text style={s.strengthLabel}>Password strength</Text>
-      <Text style={[s.strengthValue, score > 0 && { color }]}>{label}</Text>
-    </View>
-  </View>
-);
+}> = ({ score, label }) =>
+  score > 0 ? (
+    <Text style={s.strength}>
+      Password strength: <Text style={s.strengthValue}>{label}</Text>
+    </Text>
+  ) : null;
 
 // ───────────────────────────────────────────────
-// OtpInput — six discrete boxes
+// OtpInput — six boxes over one input
 // ───────────────────────────────────────────────
 // One hidden TextInput spans the row so a pasted or SMS-autofilled code
-// arrives in a single onChangeText. Six real inputs would only ever fill the
-// first box on paste and need fragile ref-chaining to fake the rest.
+// arrives in a single onChangeText.
 
 export const OtpInput: React.FC<{
   value: string;
@@ -734,22 +868,12 @@ export const OtpInput: React.FC<{
   const active = Math.min(value.length, length - 1);
 
   return (
-    <Pressable
-      onPress={() => ref.current?.focus()}
-      style={[s.otpRow, style]}
-      accessibilityRole="none">
+    <Pressable onPress={() => ref.current?.focus()} style={[s.otpRow, style]} accessibilityRole="none">
       {Array.from({ length }, (_, i) => {
         const ch = value[i] ?? '';
         const on = focused && i === active;
         return (
-          <View
-            key={i}
-            style={[
-              s.otpBox,
-              ch !== '' && s.otpBoxFilled,
-              on && s.otpBoxActive,
-              error && s.otpBoxError,
-            ]}>
+          <View key={i} style={[s.otpBox, on && s.otpBoxActive, error && s.otpBoxError]}>
             <Text style={s.otpDigit}>{ch}</Text>
           </View>
         );
@@ -784,11 +908,16 @@ export const OtpInput: React.FC<{
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: AUTH.canvas },
   flex: { flex: 1 },
-  body: { paddingVertical: AUTH.space.xxl, paddingHorizontal: AUTH.space.xl },
+  body: {
+    flexGrow: 1,
+    paddingTop: AUTH.space.xl,
+    paddingBottom: AUTH.space.lg,
+    paddingHorizontal: AUTH.space.lg,
+  },
   column: { width: '100%', maxWidth: AUTH.maxWidth, alignSelf: 'center' },
-  pressed: { opacity: 0.65 },
+  pressed: { opacity: 0.6 },
 
-  // ── Header ──
+  // ── Header (the signed-in app's: navy, 26pt corner) ──
   header: {
     backgroundColor: AUTH.header.bg,
     borderBottomLeftRadius: AUTH.header.radius,
@@ -797,90 +926,51 @@ const s = StyleSheet.create({
   },
   headerInner: {
     paddingHorizontal: AUTH.space.xl,
-    paddingTop: AUTH.space.md,
     paddingBottom: AUTH.space.xxl,
   },
-  headerInnerBare: { paddingTop: AUTH.space.xxl },
-  headerTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 40,
-    marginBottom: AUTH.space.lg,
-  },
-  backChip: {
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.md, minHeight: 52 },
+  backBtn: {
     width: 40,
     height: 40,
-    borderRadius: AUTH.radius.lg,
-    backgroundColor: AUTH.header.chipBg,
+    marginLeft: -AUTH.space.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: AUTH.radius.pill,
-    backgroundColor: AUTH.header.pillBg,
-  },
-  pillDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: AUTH.brandDot },
-  pillText: {
-    ...typography.overline,
+  brand: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.sm },
+  brandName: { ...typography.h4, fontFamily: AUTH.font, color: AUTH.header.title },
+  eyebrow: {
+    ...typography.labelMd,
     fontFamily: AUTH.font,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: AUTH.header.pillText,
+    color: AUTH.header.eyebrow,
+    marginTop: AUTH.space.lg,
   },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.sm, marginBottom: AUTH.space.sm },
-  brandName: {
-    ...typography.h4,
+  title: {
+    ...typography.displaySm,
     fontFamily: AUTH.font,
     color: AUTH.header.title,
+    marginTop: AUTH.space.xs,
   },
-  headerTitle: {
-    ...typography.displayMd,
-    fontFamily: AUTH.font,
-    color: AUTH.header.title,
-    letterSpacing: -0.6,
-    lineHeight: 36,
-  },
-  headerSub: {
+  subtitle: {
     ...typography.bodySm,
     fontFamily: AUTH.font,
+    lineHeight: 20,
     color: AUTH.header.subtitle,
-    lineHeight: 21,
-    marginTop: AUTH.space.sm,
+    marginTop: AUTH.space.xs + 2,
   },
-  stepRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: AUTH.space.md,
-    marginTop: AUTH.space.xl,
-  },
-  stepSegs: { flexDirection: 'row', gap: 6, flex: 1 },
-  stepSeg: {
-    flex: 1,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-  },
-  stepSegOn: { backgroundColor: AUTH.brandDot },
-  stepLabel: {
-    ...typography.labelSm,
-    fontFamily: AUTH.font,
-    color: 'rgba(255,255,255,0.72)',
-  },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.md, marginTop: AUTH.space.lg },
+  stepSegs: { flexDirection: 'row', gap: AUTH.space.xs + 2, flex: 1 },
+  stepSeg: { flex: 1, height: 3, borderRadius: 2, backgroundColor: AUTH.header.stepOff },
+  stepSegOn: { backgroundColor: AUTH.header.title },
+  stepLabel: { ...typography.labelSm, fontFamily: AUTH.font, color: AUTH.header.eyebrow },
 
-  // ── Footer ──
+  // ── Action bar ──
   footer: {
     backgroundColor: AUTH.surface,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: AUTH.line,
     paddingHorizontal: AUTH.space.xl,
-    paddingTop: AUTH.space.lg,
-    ...AUTH.footerShadow,
+    paddingTop: AUTH.space.md,
+    paddingBottom: AUTH.space.sm,
   },
   primaryBtn: {
     flexDirection: 'row',
@@ -890,35 +980,31 @@ const s = StyleSheet.create({
     height: AUTH.button.height,
     borderRadius: AUTH.button.radius,
     backgroundColor: AUTH.brand,
-    width: '100%',
-    maxWidth: AUTH.maxWidth,
-    alignSelf: 'center',
+    paddingHorizontal: AUTH.space.xl,
   },
   primaryBtnPressed: { backgroundColor: AUTH.brandDark },
-  primaryBtnDisabled: { backgroundColor: AUTH.lineStrong },
-  primaryLabel: {
-    ...typography.h4,
-    fontFamily: AUTH.font,
-    color: AUTH.header.title,
-  },
-  secondaryBtn: { alignItems: 'center', paddingVertical: AUTH.space.lg },
-  secondaryLabel: {
-    ...typography.labelLg,
-    fontFamily: AUTH.font,
-    color: AUTH.ink[700],
-  },
-  secondaryLabelDisabled: { color: AUTH.ink[400] },
-  footerNote: {
-    flexDirection: 'row',
+  primaryBtnDisabled: { opacity: 0.5 },
+  primaryLabel: { ...typography.labelLg, fontFamily: AUTH.font, color: THEME.colors.neutral0 },
+  secondaryBtn: {
+    height: AUTH.button.height,
+    borderRadius: AUTH.button.radius,
+    borderWidth: 1,
+    borderColor: AUTH.line,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingTop: AUTH.space.sm,
-    paddingBottom: AUTH.space.md,
+    marginTop: AUTH.space.sm,
   },
-  footerNoteText: { ...typography.caption, fontFamily: AUTH.font, color: AUTH.ink[400], },
-  footerPrompt: { marginBottom: AUTH.space.xs },
-  footerPromptAfterButton: { marginTop: AUTH.space.lg },
+  secondaryBtnPressed: { backgroundColor: AUTH.sunken },
+  secondaryLabel: { ...typography.labelLg, fontFamily: AUTH.font, color: AUTH.brand },
+  secondaryLabelDisabled: { color: AUTH.ink[400] },
+  footerPrompt: { marginTop: AUTH.space.xs },
+  footerNote: {
+    ...typography.caption,
+    fontFamily: AUTH.font,
+    color: AUTH.ink[500],
+    textAlign: 'center',
+    marginTop: AUTH.space.sm,
+  },
 
   // ── Prompt ──
   prompt: {
@@ -928,344 +1014,269 @@ const s = StyleSheet.create({
     flexWrap: 'wrap',
   },
   promptText: { ...typography.bodySm, fontFamily: AUTH.font, color: AUTH.ink[500] },
-  promptLink: { ...typography.h5, fontFamily: AUTH.font, color: AUTH.brand },
+  promptHit: { minHeight: 44, justifyContent: 'center' },
+  promptLink: { ...typography.labelMd, fontFamily: AUTH.font, color: AUTH.brand },
 
-  // ── Blocks ──
-  tile: {
-    width: AUTH.tile.size,
-    height: AUTH.tile.size,
-    borderRadius: AUTH.tile.radius,
+  // ── Legal line ──
+  legal: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: AUTH.space.xs,
   },
+  legalInPage: { marginTop: 'auto', paddingTop: AUTH.space.xl },
+  legalHit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: AUTH.space.xs },
+  legalLink: { ...typography.caption, fontFamily: AUTH.font, color: AUTH.ink[700] },
+  legalDot: { ...typography.caption, color: AUTH.ink[400] },
+  legalText: { ...typography.caption, fontFamily: AUTH.font, color: AUTH.ink[500], paddingHorizontal: AUTH.space.xs },
+
+  // ── Cards + fields ──
   card: {
     backgroundColor: AUTH.surface,
-    borderRadius: AUTH.radius.xl,
-    borderWidth: 1,
+    borderRadius: AUTH.radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: AUTH.line,
+    marginBottom: AUTH.space.lg,
     ...AUTH.cardShadow,
   },
-  cardPadded: { padding: AUTH.space.xl },
-
+  cardPadded: { padding: AUTH.space.lg, paddingBottom: AUTH.space.xs },
   label: {
     ...typography.labelMd,
     fontFamily: AUTH.font,
     color: AUTH.ink[700],
-    marginBottom: AUTH.space.sm,
-  },
-  sectionLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: AUTH.space.md,
-    marginTop: AUTH.space.lg,
-    marginBottom: AUTH.space.md,
+    marginBottom: AUTH.space.xs + 2,
   },
   sectionLabel: {
-    ...typography.overline,
+    ...typography.h5,
     fontFamily: AUTH.font,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-    color: AUTH.ink[400],
+    color: AUTH.ink[700],
+    marginTop: AUTH.space.sm,
+    marginBottom: AUTH.space.sm,
+    marginLeft: AUTH.space.xs,
   },
-  sectionRule: { flex: 1, height: 1, backgroundColor: AUTH.line },
-
   field: { marginBottom: AUTH.space.lg },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: AUTH.space.sm,
     minHeight: AUTH.control.height,
-    paddingHorizontal: AUTH.space.lg,
+    paddingHorizontal: AUTH.space.md,
     borderRadius: AUTH.control.radius,
     borderWidth: 1,
-    borderColor: AUTH.line,
+    borderColor: AUTH.lineStrong,
     backgroundColor: AUTH.surface,
   },
-  inputWrapFocus: { borderColor: AUTH.brand, borderWidth: 1.5 },
+  inputWrapFocus: { borderColor: AUTH.brand, borderWidth: 2, paddingHorizontal: AUTH.space.md - 1 },
   inputWrapError: { borderColor: AUTH.status.error.accent },
   input: {
     ...typography.bodyMd,
     flex: 1,
     fontFamily: AUTH.font,
     color: AUTH.ink[900],
-    paddingVertical: AUTH.space.md,
+    paddingVertical: AUTH.space.sm,
     ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null),
   },
-  showBtn: {
-    paddingHorizontal: AUTH.space.md,
-    paddingVertical: 6,
-    borderRadius: AUTH.radius.sm,
-    backgroundColor: AUTH.sunken,
-  },
-  showBtnText: {
-    ...typography.labelMd,
-    fontFamily: AUTH.font,
-    color: AUTH.ink[700],
+  showBtn: { minHeight: 44, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
+  showBtnText: { ...typography.labelMd, fontFamily: AUTH.font, color: AUTH.brand },
+  dialWrap: {
+    alignSelf: 'stretch',
+    justifyContent: 'center',
+    borderRightWidth: 1,
+    borderRightColor: AUTH.line,
+    marginLeft: -AUTH.space.xs,
+    paddingRight: AUTH.space.xs,
   },
   selectValue: {
     ...typography.bodyMd,
     flex: 1,
     fontFamily: AUTH.font,
     color: AUTH.ink[900],
-    paddingVertical: AUTH.space.md,
+    paddingVertical: AUTH.space.sm,
   },
   selectPlaceholder: { color: AUTH.ink[400] },
-  sheetBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15,23,42,0.45)',
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    backgroundColor: AUTH.surface,
-    borderTopLeftRadius: AUTH.radius.xl,
-    borderTopRightRadius: AUTH.radius.xl,
-    paddingTop: AUTH.space.xl,
-    paddingBottom: AUTH.space.xxl,
-    maxHeight: '70%',
-  },
-  sheetTitle: {
-    ...typography.labelLg,
-    fontFamily: AUTH.font,
-    color: AUTH.ink[900],
-    paddingHorizontal: AUTH.space.xl,
-    paddingBottom: AUTH.space.md,
-  },
-  sheetList: { paddingHorizontal: AUTH.space.sm },
-  sheetRow: {
+  selectCompact: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: AUTH.space.lg,
-    paddingVertical: AUTH.space.lg,
-    paddingHorizontal: AUTH.space.lg,
-    borderRadius: AUTH.radius.md,
+    gap: 2,
+    minHeight: 44,
+    paddingHorizontal: AUTH.space.xs,
   },
-  sheetRowPressed: { backgroundColor: AUTH.sunken },
-  sheetRowText: { ...typography.bodyMd, fontFamily: AUTH.font, color: AUTH.ink[700], },
-  sheetRowTextOn: { color: AUTH.ink[900], fontWeight: typography.labelLg.fontWeight },
+  selectCompactValue: { ...typography.bodyMd, fontFamily: AUTH.font, color: AUTH.ink[900] },
   fieldError: {
     ...typography.caption,
     fontFamily: AUTH.font,
     color: AUTH.status.error.fg,
-    marginTop: 6,
+    marginTop: AUTH.space.xs + 2,
   },
   fieldHint: {
     ...typography.caption,
     fontFamily: AUTH.font,
     color: AUTH.ink[500],
-    marginTop: 6,
+    marginTop: AUTH.space.xs + 2,
   },
+
+  // ── Picker sheet ──
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: THEME.colors.overlay,
+    justifyContent: 'flex-end',
+  },
+  sheet: {
+    backgroundColor: AUTH.surface,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+    paddingBottom: AUTH.space.xxl,
+    maxHeight: '80%',
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
+  },
+  sheetHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: AUTH.space.xl,
+    paddingRight: AUTH.space.sm,
+    minHeight: 56,
+  },
+  sheetTitle: { ...typography.h4, fontFamily: AUTH.font, color: AUTH.ink[900] },
+  sheetClose: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  sheetSearch: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: AUTH.space.sm,
+    marginHorizontal: AUTH.space.xl,
+    marginBottom: AUTH.space.sm,
+    paddingHorizontal: AUTH.space.md,
+    minHeight: AUTH.control.height,
+    borderRadius: AUTH.control.radius,
+    borderWidth: 1,
+    borderColor: AUTH.lineStrong,
+  },
+  sheetSearchInput: {
+    ...typography.bodyMd,
+    flex: 1,
+    fontFamily: AUTH.font,
+    color: AUTH.ink[900],
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null),
+  },
+  sheetList: { flexGrow: 0 },
+  sheetDivider: { height: StyleSheet.hairlineWidth, backgroundColor: AUTH.line, marginLeft: AUTH.space.xl },
+  sheetEmpty: {
+    ...typography.bodySm,
+    fontFamily: AUTH.font,
+    color: AUTH.ink[500],
+    padding: AUTH.space.xl,
+  },
+  sheetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: AUTH.space.md,
+    minHeight: 48,
+    paddingHorizontal: AUTH.space.xl,
+  },
+  sheetRowPressed: { backgroundColor: AUTH.sunken },
+  sheetRowText: { ...typography.bodyMd, flex: 1, fontFamily: AUTH.font, color: AUTH.ink[900] },
+  sheetRowTextOn: { fontWeight: typography.labelLg.fontWeight },
+  sheetRowDetail: { ...typography.bodySm, fontFamily: AUTH.font, color: AUTH.ink[500] },
 
   // ── Notices ──
   notice: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: AUTH.space.md,
-    borderRadius: AUTH.radius.lg,
+    borderRadius: AUTH.radius.md,
     borderWidth: 1,
-    padding: AUTH.space.lg,
+    padding: AUTH.space.md,
     marginBottom: AUTH.space.lg,
   },
-  noticeIcon: { marginTop: 1 },
+  noticeIcon: { marginTop: 2 },
   noticeBody: { flex: 1, gap: 2 },
-  noticeTitle: { ...typography.bodySm, fontFamily: AUTH.font, fontWeight: typography.labelLg.fontWeight, },
-  noticeText: { ...typography.bodySm, fontFamily: AUTH.font, lineHeight: 20, },
-  noticeAction: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: AUTH.space.xs,
-    marginTop: AUTH.space.sm,
-  },
-  noticeActionText: { ...typography.h5, fontFamily: AUTH.font },
-  helpCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: AUTH.space.md,
-    backgroundColor: AUTH.surface,
-    borderRadius: AUTH.radius.lg,
-    borderWidth: 1,
-    borderColor: AUTH.line,
-    padding: AUTH.space.lg,
-  },
+  noticeTitle: { ...typography.h5, fontFamily: AUTH.font },
+  noticeText: { ...typography.bodySm, fontFamily: AUTH.font, lineHeight: 20 },
+  noticeAction: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center' },
+  noticeActionText: { ...typography.labelMd, fontFamily: AUTH.font, color: AUTH.brand },
+  noticeClose: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', marginTop: -6, marginRight: -6 },
   helpText: {
     ...typography.bodySm,
-    flex: 1,
     fontFamily: AUTH.font,
     lineHeight: 20,
     color: AUTH.ink[500],
+    marginBottom: AUTH.space.md,
+    marginHorizontal: AUTH.space.xs,
   },
 
   // ── Checklist ──
-  checklist: {
+  checklist: { gap: AUTH.space.xs + 2, marginTop: -AUTH.space.xs, marginBottom: AUTH.space.lg },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.sm },
+  checkLabel: { ...typography.bodySm, fontFamily: AUTH.font, color: AUTH.ink[500] },
+  checkLabelOn: { color: AUTH.ink[700] },
+
+  // ── Lists (steps, timeline) ──
+  list: {
     backgroundColor: AUTH.surface,
     borderRadius: AUTH.radius.lg,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: AUTH.line,
-    padding: AUTH.space.lg,
-    gap: AUTH.space.md,
-  },
-  checkRow: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.md },
-  checkDot: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: AUTH.sunken,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkDotOn: { backgroundColor: AUTH.brand },
-  checkLabel: { ...typography.bodySm, fontFamily: AUTH.font, color: AUTH.ink[500], },
-  checkLabelOn: { color: AUTH.ink[900], fontWeight: typography.labelLg.fontWeight },
-
-  // ── Numbered steps ──
-  stepsList: {
-    backgroundColor: AUTH.surface,
-    borderRadius: AUTH.radius.lg,
-    borderWidth: 1,
-    borderColor: AUTH.line,
-  },
-  stepItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: AUTH.space.lg,
-    padding: AUTH.space.lg,
-  },
-  stepItemDivided: { borderTopWidth: 1, borderTopColor: AUTH.line },
-  stepNum: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: AUTH.sunken,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepNumText: {
-    ...typography.labelSm,
-    fontFamily: AUTH.font,
-    color: AUTH.ink[500],
-  },
-  stepItemText: {
-    ...typography.bodySm,
-    flex: 1,
-    fontFamily: AUTH.font,
-    lineHeight: 20,
-    color: AUTH.ink[700],
-  },
-
-  // ── Timeline ──
-  timeline: {
-    backgroundColor: AUTH.surface,
-    borderRadius: AUTH.radius.lg,
-    borderWidth: 1,
-    borderColor: AUTH.line,
-  },
-  tlRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: AUTH.space.lg,
-    padding: AUTH.space.lg,
-  },
-  tlRowDivided: { borderTopWidth: 1, borderTopColor: AUTH.line },
-  tlDot: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: AUTH.sunken,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 1,
-  },
-  tlDotOn: { backgroundColor: AUTH.brand },
-  tlBody: { flex: 1, gap: 2 },
-  tlTitle: {
-    ...typography.h5,
-    fontFamily: AUTH.font,
-    color: AUTH.ink[900],
-  },
-  tlTitleMuted: { color: AUTH.ink[500], fontWeight: typography.labelLg.fontWeight },
-  tlDetail: { ...typography.caption, fontFamily: AUTH.font, color: AUTH.ink[500], },
-
-  // ── Chips ──
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: AUTH.space.sm },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderColor: AUTH.line,
-    borderRadius: AUTH.radius.pill,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-  },
-  chipDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: AUTH.brand },
-  chipText: {
-    ...typography.labelSm,
-    fontFamily: AUTH.font,
-    color: AUTH.ink[700],
-  },
-
-  // ── Status pill ──
-  statusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 7,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: AUTH.radius.pill,
-    borderWidth: 1,
-  },
-  statusDot: { width: 7, height: 7, borderRadius: 3.5 },
-  statusText: { ...typography.caption, fontFamily: AUTH.font, fontWeight: typography.labelLg.fontWeight, },
-
-  // ── Option card ──
-  option: {
-    backgroundColor: AUTH.surface,
-    borderRadius: AUTH.radius.xl,
-    borderWidth: 1,
-    borderColor: AUTH.line,
-    padding: AUTH.space.xl,
+    paddingHorizontal: AUTH.space.lg,
     marginBottom: AUTH.space.lg,
     ...AUTH.cardShadow,
   },
-  optionSelected: { borderColor: AUTH.brand, borderWidth: 1.5 },
-  optionPressed: { backgroundColor: AUTH.sunken },
-  optionDoorPressed: { borderColor: AUTH.brand },
-  optionHead: { flexDirection: 'row', alignItems: 'flex-start', gap: AUTH.space.lg },
-  optionTile: { width: 44, height: 44 },
-  optionHeadText: { flex: 1, gap: 3 },
-  optionTitleRow: {
+  listRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: AUTH.space.sm,
-    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    gap: AUTH.space.md,
+    paddingVertical: AUTH.space.md + 2,
   },
-  optionTitle: {
-    ...typography.h4,
-    fontFamily: AUTH.font,
-    color: AUTH.ink[900],
-    letterSpacing: -0.2,
-  },
-  optionBadge: {
-    backgroundColor: AUTH.mint,
-    borderRadius: AUTH.radius.sm,
-    paddingHorizontal: 8,
+  listRowDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: AUTH.line },
+  stepNum: { ...typography.labelMd, fontFamily: AUTH.font, color: AUTH.ink[500], minWidth: 18, lineHeight: 20 },
+  listText: { ...typography.bodySm, flex: 1, fontFamily: AUTH.font, lineHeight: 20, color: AUTH.ink[700] },
+  tlIcon: { marginTop: 2 },
+  tlBody: { flex: 1, gap: 2 },
+  tlTitle: { ...typography.h5, fontFamily: AUTH.font, color: AUTH.ink[900] },
+  tlTitleMuted: { color: AUTH.ink[500] },
+  tlDetail: { ...typography.caption, fontFamily: AUTH.font, color: AUTH.ink[500] },
+
+  // ── Status badge ──
+  statusBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: AUTH.space.sm,
     paddingVertical: 3,
+    borderRadius: AUTH.radius.sm,
   },
-  optionBadgeText: {
-    ...typography.overline,
-    fontFamily: AUTH.font,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    color: AUTH.brand,
+  statusText: { ...typography.labelSm, fontFamily: AUTH.font },
+
+  // ── Option ──
+  option: {
+    backgroundColor: AUTH.surface,
+    borderRadius: AUTH.radius.lg,
+    borderWidth: 1,
+    borderColor: AUTH.line,
+    paddingHorizontal: AUTH.space.lg,
+    paddingVertical: AUTH.space.md + 2,
+    marginBottom: AUTH.space.md,
+    ...AUTH.cardShadow,
   },
-  optionTagline: {
-    ...typography.bodySm,
-    fontFamily: AUTH.font,
-    lineHeight: 20,
-    color: AUTH.ink[500],
+  optionSelected: { borderColor: AUTH.brand, borderWidth: 2, paddingHorizontal: AUTH.space.lg - 1, paddingVertical: AUTH.space.md + 1 },
+  optionPressed: { backgroundColor: AUTH.sunken },
+  optionHead: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.md },
+  optionIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: AUTH.radius.md,
+    backgroundColor: AUTH.brandTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
   },
+  optionHeadText: { flex: 1, gap: 2 },
+  optionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.sm, flexWrap: 'wrap' },
+  optionTitle: { ...typography.h4, fontFamily: AUTH.font, color: AUTH.ink[900] },
+  optionBadge: { ...typography.labelSm, fontFamily: AUTH.font, color: AUTH.ink[500] },
+  optionTagline: { ...typography.bodySm, fontFamily: AUTH.font, lineHeight: 20, color: AUTH.ink[500] },
+  optionFootnote: { ...typography.caption, fontFamily: AUTH.font, color: AUTH.ink[500], marginTop: 2 },
+  optionChevron: { marginLeft: AUTH.space.xs },
   radio: {
     width: 22,
     height: 22,
@@ -1274,70 +1285,59 @@ const s = StyleSheet.create({
     borderColor: AUTH.lineStrong,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 2,
   },
   radioOn: { borderColor: AUTH.brand },
-  chevron: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: AUTH.sunken,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
+  radioInner: { width: 11, height: 11, borderRadius: 6, backgroundColor: AUTH.brand },
+  optionFeatures: { gap: AUTH.space.xs + 2, marginTop: AUTH.space.md },
+  optionFeatureRow: { flexDirection: 'row', alignItems: 'flex-start', gap: AUTH.space.sm },
+  optionFeatureIcon: { marginTop: 3 },
+  optionFeatureText: { ...typography.bodySm, flex: 1, fontFamily: AUTH.font, color: AUTH.ink[700] },
+
+  // ── Link list ──
+  linkList: {
+    backgroundColor: AUTH.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: AUTH.line,
+    borderRadius: AUTH.radius.lg,
+    overflow: 'hidden',
+    marginBottom: AUTH.space.lg,
+    ...AUTH.cardShadow,
   },
-  radioInner: {
-    width: 11,
-    height: 11,
-    borderRadius: 6,
-    backgroundColor: AUTH.brand,
-  },
-  optionFeatures: {
-    gap: AUTH.space.md,
-    marginTop: AUTH.space.lg,
-    paddingTop: AUTH.space.lg,
-    borderTopWidth: 1,
-    borderTopColor: AUTH.line,
-  },
-  optionFeatureRow: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.md },
-  optionFeatureText: {
-    ...typography.bodySm,
-    flex: 1,
-    fontFamily: AUTH.font,
-    color: AUTH.ink[700],
-  },
-  optionFootnote: {
+  linkRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: AUTH.space.sm,
-    marginTop: AUTH.space.lg,
-    paddingTop: AUTH.space.md,
-    borderTopWidth: 1,
-    borderTopColor: AUTH.line,
+    gap: AUTH.space.md,
+    minHeight: 72,
+    paddingHorizontal: AUTH.space.lg,
+    paddingVertical: AUTH.space.md + 2,
+    backgroundColor: AUTH.surface,
   },
-  optionFootnoteText: {
-    ...typography.caption,
-    flex: 1,
-    fontFamily: AUTH.font,
-    color: AUTH.ink[500],
+  // Divider starts after the icon, the way a settings list draws it.
+  linkRowDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: AUTH.line },
+  linkRowPressed: { backgroundColor: AUTH.sunken },
+  linkIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: AUTH.radius.md,
+    backgroundColor: AUTH.brandTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
   },
+  linkNote: { ...typography.caption, fontFamily: AUTH.font, color: AUTH.ink[500], marginTop: 2 },
+  linkText: { flex: 1, gap: 2 },
+  linkTitle: { ...typography.h4, fontFamily: AUTH.font, color: AUTH.ink[900] },
+  linkDescription: { ...typography.bodySm, fontFamily: AUTH.font, lineHeight: 19, color: AUTH.ink[500] },
 
   // ── Strength ──
-  strength: { marginTop: -AUTH.space.sm, marginBottom: AUTH.space.lg, gap: AUTH.space.sm },
-  strengthSegs: { flexDirection: 'row', gap: 6 },
-  strengthSeg: {
-    flex: 1,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: AUTH.line,
-  },
-  strengthMeta: { flexDirection: 'row', justifyContent: 'space-between' },
-  strengthLabel: { ...typography.caption, fontFamily: AUTH.font, color: AUTH.ink[500], },
-  strengthValue: {
-    ...typography.labelSm,
+  strength: {
+    ...typography.caption,
     fontFamily: AUTH.font,
-    color: AUTH.ink[400],
+    color: AUTH.ink[500],
+    marginTop: -AUTH.space.sm,
+    marginBottom: AUTH.space.md,
   },
+  strengthValue: { fontWeight: typography.labelMd.fontWeight, color: AUTH.ink[700] },
 
   // ── OTP ──
   otpRow: {
@@ -1348,23 +1348,18 @@ const s = StyleSheet.create({
   },
   otpBox: {
     flex: 1,
-    height: 58,
-    maxWidth: 58,
-    borderRadius: AUTH.radius.lg,
+    height: 52,
+    maxWidth: 52,
+    borderRadius: AUTH.radius.md,
     borderWidth: 1,
-    borderColor: AUTH.line,
+    borderColor: AUTH.lineStrong,
     backgroundColor: AUTH.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  otpBoxFilled: { borderColor: AUTH.lineStrong },
-  otpBoxActive: { borderColor: AUTH.brand, borderWidth: 1.5 },
+  otpBoxActive: { borderColor: AUTH.brand, borderWidth: 2 },
   otpBoxError: { borderColor: AUTH.status.error.accent },
-  otpDigit: {
-    ...typography.h2,
-    fontFamily: AUTH.font,
-    color: AUTH.ink[900],
-  },
+  otpDigit: { ...typography.h2, fontFamily: AUTH.font, color: AUTH.ink[900] },
   otpHidden: {
     ...typography.h2,
     position: 'absolute',

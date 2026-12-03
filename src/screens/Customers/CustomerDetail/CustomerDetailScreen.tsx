@@ -297,12 +297,12 @@ const CustomerDetailScreen: React.FC = () => {
               </View>
             )}
           </View>
-          <Text style={styles.topCardBalance}>{formatCurrency(customer.balance, 'Rs ')}</Text>
+          <Text style={styles.topCardBalance}>{formatCurrency(customer.balance)}</Text>
 
           <View style={styles.summaryRows}>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Total purchases</Text>
-              <Text style={styles.summaryValue}>{formatCurrency(customer.totalPurchases, 'Rs ')}</Text>
+              <Text style={styles.summaryValue}>{formatCurrency(customer.totalPurchases)}</Text>
             </View>
             {customer.creditLimit <= 0 && (
               <View style={styles.summaryRow}>
@@ -324,8 +324,8 @@ const CustomerDetailScreen: React.FC = () => {
                   />
                 </View>
                 <Text style={styles.creditFooterText}>
-                  {formatCurrency(exposure, 'Rs ')} of {formatCurrency(customer.creditLimit, 'Rs ')}
-                  {customer.credit?.available != null ? ` · ${formatCurrency(Math.max(0, customer.credit.available), 'Rs ')} available` : ''}
+                  {formatCurrency(exposure)} of {formatCurrency(customer.creditLimit)}
+                  {customer.credit?.available != null ? ` · ${formatCurrency(Math.max(0, customer.credit.available))} available` : ''}
                 </Text>
               </View>
             )}
@@ -337,7 +337,7 @@ const CustomerDetailScreen: React.FC = () => {
               <View style={styles.advances}>
                 <View style={styles.summaryRow}>
                   <Text style={styles.summaryLabel}>Advances held</Text>
-                  <Text style={styles.summaryValue}>{formatCurrency(advancesHeld, 'Rs ')}</Text>
+                  <Text style={styles.summaryValue}>{formatCurrency(advancesHeld)}</Text>
                 </View>
                 <CustomButton title="Apply to invoices" variant="secondary" size="sm" onPress={handleUseCredit} />
               </View>
@@ -409,7 +409,7 @@ const CustomerDetailScreen: React.FC = () => {
                       <Text style={styles.listCardSub}>{formatDate(inv.date)}</Text>
                     </View>
                     <View style={styles.listCardEnd}>
-                      <Text style={styles.listCardAmount}>{formatCurrency(inv.amount, 'Rs ')}</Text>
+                      <Text style={styles.listCardAmount}>{formatCurrency(inv.amount)}</Text>
                       {/* Wrapped: Badge pins itself to flex-start, which would
                           send it to the left of this right-aligned column. */}
                       <View>
@@ -425,7 +425,7 @@ const CustomerDetailScreen: React.FC = () => {
                     <Text style={styles.listCardDetail}>
                       {[
                         inv.dueDate ? `Due ${formatDate(inv.dueDate)}` : '',
-                        inv.balance > 0 ? `Balance ${formatCurrency(inv.balance, 'Rs ')}` : '',
+                        inv.balance > 0 ? `Balance ${formatCurrency(inv.balance)}` : '',
                       ].filter(Boolean).join(' · ')}
                     </Text>
                   )}
@@ -460,7 +460,7 @@ const CustomerDetailScreen: React.FC = () => {
                       <Text style={styles.listCardSub}>{formatDate(pay.date)}</Text>
                     </View>
                     <Text style={[styles.listCardAmount, { color: colors.success }]}>
-                      {formatCurrency(pay.amount, 'Rs ')}
+                      {formatCurrency(pay.amount)}
                     </Text>
                   </View>
                   <Text style={styles.listCardDetail}>Method: {pay.method}</Text>

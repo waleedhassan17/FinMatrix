@@ -2,11 +2,14 @@
 // FinMatrix — Auth Validation Model
 // ═══════════════════════════════════════════════════════
 
-import {
-  isValidPkMobile,
-  normalizePkPhone,
-  PK_MOBILE_MESSAGE,
-} from '../utils/phone';
+import { isValidPhone, MOBILE_MESSAGE, normalizePhone } from '../utils/phone';
+
+/**
+ * A new password: at least 8 characters with a lower-case letter, a capital
+ * and a digit — the server's rule. The reset screen once had `.{8}$`, which
+ * accepted EXACTLY eight, so every longer new password was refused.
+ */
+export const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
 export interface SignInData {
   email: string;
@@ -91,10 +94,11 @@ export const validateSignIn = (data: SignInData): ValidationErrors => {
     errors.email = 'Please enter a valid email address';
   }
 
+  // Signing in only checks that a password was typed. The length rule is
+  // for choosing a password (sign-up, reset); enforcing it here would lock out
+  // an account whose password predates the rule, and tells a guesser the policy.
   if (!data.password) {
     errors.password = 'Password is required';
-  } else if (data.password.length < 6) {
-    errors.password = 'Password must be at least 6 characters';
   }
 
   return errors;
@@ -121,8 +125,8 @@ export const validateSignUp = (data: SignUpData): ValidationErrors => {
   // Phone — optional, but when supplied it must be a real Pakistani mobile.
   // Formatting is irrelevant: 03124890176, +923124890176, 0312-4890176 and
   // +92 312 4890176 are all accepted and normalised before submission.
-  if (normalizePkPhone(data.phone) !== undefined && !isValidPkMobile(data.phone)) {
-    errors.phone = PK_MOBILE_MESSAGE;
+  if (normalizePhone(data.phone) !== undefined && !isValidPhone(data.phone)) {
+    errors.phone = MOBILE_MESSAGE;
   }
 
   // Password — 8 is the server's floor (SignupDto/ResetPasswordDto agree).
@@ -141,7 +145,7 @@ export const validateSignUp = (data: SignUpData): ValidationErrors => {
 
   // Terms
   if (!data.acceptedTerms) {
-    errors.acceptedTerms = 'You must accept the Terms and Conditions';
+    errors.acceptedTerms = 'Confirm that you have read the privacy policy';
   }
 
   return errors;

@@ -126,7 +126,7 @@ const AgencyListScreen: React.FC = () => {
         </View>
         <View style={styles.cardStat}>
           <Text style={styles.cardStatLabel}>Value</Text>
-          <Text style={styles.cardStatValue}>{formatCurrency(getAgencyValue(agency), 'Rs ')}</Text>
+          <Text style={styles.cardStatValue}>{formatCurrency(getAgencyValue(agency))}</Text>
         </View>
       </View>
 
@@ -166,7 +166,7 @@ const AgencyListScreen: React.FC = () => {
           <Text style={styles.summaryLabel}>Total SKUs</Text>
         </View>
         <View style={styles.summaryCard}>
-          <Text style={[styles.summaryValue, typography.h5]}>{formatCurrency(totalValue, 'Rs ')}</Text>
+          <Text style={[styles.summaryValue, typography.h5]}>{formatCurrency(totalValue)}</Text>
           <Text style={styles.summaryLabel}>Total Value</Text>
         </View>
       </View>

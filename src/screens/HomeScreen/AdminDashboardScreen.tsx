@@ -58,6 +58,7 @@ import TodayCard from './TodayCard';
 import { fetchDayToday, selectDaySummaryState } from '../Reports/DaySummary/daySummarySlice';
 import { dayShortLabel } from '../../models/daySummaryModel';
 import { THEME, HEADER_RADIUS } from '../../theme';
+import { currencyPrefix } from '../../utils/currency';
 
 // Design-system tokens (see src/theme/theme.ts).
 const { colors } = THEME;
@@ -398,7 +399,7 @@ const AdminDashboardScreen: React.FC = () => {
                   icon="arrow-down-left"
                   tint={C.info}
                   tintBg={TINT.info}
-                  value={statById.ar?.value ?? 'Rs 0'}
+                  value={statById.ar?.value ?? `${currencyPrefix()}0`}
                   label="Receivables"
                   sub={overdueCount > 0 ? `${overdueCount} overdue` : 'Due from customers'}
                   subTone={overdueCount > 0 ? C.neg : undefined}
@@ -408,7 +409,7 @@ const AdminDashboardScreen: React.FC = () => {
                   icon="arrow-up-right"
                   tint={C.warn}
                   tintBg={TINT.warn}
-                  value={statById.ap?.value ?? 'Rs 0'}
+                  value={statById.ap?.value ?? `${currencyPrefix()}0`}
                   label="Payables"
                   sub="Owed to suppliers"
                   onPress={() => (navigation as NativeStackNavigationProp<Record<string, object>>).navigate('BillList')}

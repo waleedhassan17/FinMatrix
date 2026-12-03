@@ -19,7 +19,7 @@ import { FilterTabs, type TabItem } from '../../components/shared/Tabs';
 import { txnStatusColor } from '../../components/transactions/txnStatus';
 
 type Nav = NativeStackNavigationProp<TransactionsStackParamList>;
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 
 const EstimateListScreen: React.FC = () => {

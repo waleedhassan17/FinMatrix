@@ -30,6 +30,7 @@ import { canDonut, OTHER_KEY, type SlicePoint } from './chartSlicesModel';
 import type { KpiAssessment } from './kpiModel';
 import { monthsSpanned, type ReportDateRange } from './reportModel';
 import { formatCurrency } from '../utils/formatters';
+import { currencyPrefix } from '../utils/currency';
 
 type ReportRange = ReportDateRange;
 
@@ -41,7 +42,7 @@ const QTY = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
 const formatQty = (n: number): string => QTY.format(n);
 
 /** Rs 1,234.57 — the app's currency format everywhere else. */
-const formatMoney = (n: number): string => formatCurrency(n, 'Rs ');
+const formatMoney = (n: number): string => formatCurrency(n);
 /** 1,234.57 — for a column whose header already says the currency. */
 const formatAmount = (n: number): string => formatCurrency(n, '');
 
@@ -49,11 +50,11 @@ const formatAmount = (n: number): string => formatCurrency(n, '');
 export const compactMoney = (n: number): string => {
   const sign = n < 0 ? '−' : '';
   const a = Math.abs(n);
-  if (a >= 1_000_000_000) return `${sign}Rs ${(a / 1e9).toFixed(1)}B`;
-  if (a >= 1_000_000) return `${sign}Rs ${(a / 1e6).toFixed(1)}M`;
-  if (a >= 10_000) return `${sign}Rs ${Math.round(a / 1e3)}K`;
-  if (a >= 1_000) return `${sign}Rs ${(a / 1e3).toFixed(1)}K`;
-  return `${sign}Rs ${Math.round(a).toLocaleString('en-US')}`;
+  if (a >= 1_000_000_000) return `${sign}${currencyPrefix()}${(a / 1e9).toFixed(1)}B`;
+  if (a >= 1_000_000) return `${sign}${currencyPrefix()}${(a / 1e6).toFixed(1)}M`;
+  if (a >= 10_000) return `${sign}${currencyPrefix()}${Math.round(a / 1e3)}K`;
+  if (a >= 1_000) return `${sign}${currencyPrefix()}${(a / 1e3).toFixed(1)}K`;
+  return `${sign}${currencyPrefix()}${Math.round(a).toLocaleString('en-US')}`;
 };
 
 /** Current against prior; no percentage from a zero base. */

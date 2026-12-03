@@ -52,7 +52,7 @@ const blankLine = (patch: Partial<LineDraft> = {}): LineDraft => ({
   credit: '',
   ...patch,
 });
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 const GeneralJournalFormScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();

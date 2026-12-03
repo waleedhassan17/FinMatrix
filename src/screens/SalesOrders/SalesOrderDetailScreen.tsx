@@ -45,7 +45,7 @@ import { salesOrderForPdf } from '../../utils/documentPdfAdapters';
 
 type Nav = NativeStackNavigationProp<TransactionsStackParamList>;
 type Rt = RouteProp<TransactionsStackParamList, 'SalesOrderDetail'>;
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 const units = (n: number) => `${Number(n.toFixed(4))} unit${n === 1 ? '' : 's'}`;
 /** What the server said about a rejected thunk. These thunks rejectWithValue
  *  (keeping the code and details), so the message is on `payload`. */

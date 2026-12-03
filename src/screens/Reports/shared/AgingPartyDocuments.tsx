@@ -23,7 +23,7 @@ import { lateness } from '../../../models/partySummaryModel';
 
 const { colors, radius, spacing, typography } = THEME;
 
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 /** How late, in words — shared with the outstanding and payables summaries. */
 export { lateness } from '../../../models/partySummaryModel';

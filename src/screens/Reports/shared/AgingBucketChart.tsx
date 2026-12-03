@@ -27,6 +27,7 @@ import {
   type AgingBucketDef,
   type ARAgingRow,
 } from '../../../models/arAgingModel';
+import { currencyPrefix } from '../../../utils/currency';
 
 const { colors, radius, spacing, typography } = THEME;
 
@@ -76,7 +77,7 @@ const AgingBucketChart: React.FC<Props> = ({
   rows,
   selectedBucketKey = null,
   onSelectBucket,
-  currency = 'Rs ',
+  currency = currencyPrefix(),
 }) => {
   // Ranked once per payload, not per tap.
   const rankings = useMemo(() => {

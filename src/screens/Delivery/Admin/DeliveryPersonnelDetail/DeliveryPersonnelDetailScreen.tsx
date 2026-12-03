@@ -409,7 +409,7 @@ const DeliveryPersonnelDetailScreen: React.FC<Props> = ({ navigation, route }) =
                     <Text style={styles.deliveryTime} numberOfLines={2}>
                       {d.referenceNo}
                       {d.itemCount ? ` · ${d.itemCount} item${d.itemCount === 1 ? '' : 's'}` : ''}
-                      {d.date ? ` · ${new Date(d.date).toLocaleDateString('en-PK', { month: 'short', day: 'numeric' })}` : ''}
+                      {d.date ? ` · ${new Date(d.date).toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })}` : ''}
                     </Text>
                   </View>
                   {/* Wrapped: Badge pins itself to flex-start, and this row centres its items. */}

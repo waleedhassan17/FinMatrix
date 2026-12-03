@@ -53,6 +53,7 @@ import {
   LoadingBlock,
   DateField
 } from '../../../components/reports/ReportUI';
+import { currencyLabel, currencyPrefix } from '../../../utils/currency';
 
 type Nav = NativeStackNavigationProp<MoreStackParamList>;
 type Route = RouteProp<MoreStackParamList, 'TaxPayment'>;
@@ -195,7 +196,7 @@ const TaxPaymentScreen: React.FC = () => {
                 look unfinished. */}
             <FieldLabel label="Amount" required />
             <View style={styles.amountField}>
-              <Text style={styles.currencyText}>Rs</Text>
+              <Text style={styles.currencyText}>{currencyLabel()}</Text>
               <TextInput
                 style={styles.amountInput}
                 placeholder="0.00"
@@ -268,7 +269,7 @@ const TaxPaymentScreen: React.FC = () => {
               <SummaryLine label="Tax Rate" value={selectedRate?.name ?? '—'} />
               <SummaryLine
                 label="Amount"
-                value={`Rs ${parseFloat(form.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
+                value={`${currencyPrefix()}${parseFloat(form.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
                 strong
                 valueColor={THEME.colors.primary}
               />

@@ -35,6 +35,8 @@ export const userResponseSerializer = (
     features?: Record<string, boolean> | null;
     subscription?: unknown;
     pendingKind?: unknown;
+    /** The session company's ISO 4217 code (`company.homeCurrency`). */
+    homeCurrency?: unknown;
   },
 ): User => ({
   uid: backendUser.id,
@@ -51,6 +53,10 @@ export const userResponseSerializer = (
   companyType: tier?.companyType ?? null,
   features: tier?.features ?? null,
   subscription: subscriptionSummarySerializer(tier?.subscription),
+  homeCurrency:
+    typeof tier?.homeCurrency === 'string' && /^[A-Za-z]{3}$/.test(tier.homeCurrency)
+      ? tier.homeCurrency.toUpperCase()
+      : null,
   pendingKind: (PENDING_KINDS as readonly unknown[]).includes(tier?.pendingKind)
     ? (tier?.pendingKind as User['pendingKind'])
     : null,

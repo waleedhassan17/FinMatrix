@@ -13,7 +13,7 @@ import type { MoreStackParamList } from '../../navigators/stacks/MoreStack';
 import { ReportContainer, ReportHeader, Card, SectionCard, EmptyBlock, LoadingBlock, ErrorBlock, ACCENT } from '../../components/reports/ReportUI';
 
 type Nav = NativeStackNavigationProp<MoreStackParamList>;
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 const BankReconciliationListScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();

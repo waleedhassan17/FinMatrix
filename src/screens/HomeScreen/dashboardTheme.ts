@@ -7,6 +7,7 @@
 
 import { THEME } from '../../utils/theme';
 import { HEADER_NAVY } from '../../theme';
+import { currencyPrefix } from '../../utils/currency';
 
 const T = THEME;
 
@@ -68,13 +69,13 @@ export const card = {
 } as const;
 
 // ── Compact currency (mirrors slice formatter) ────────
-export const compactRs = (n: number): string => {
-  if (!Number.isFinite(n)) return 'Rs 0';
+export const compactMoney = (n: number): string => {
+  if (!Number.isFinite(n)) return `${currencyPrefix()}0`;
   const sign = n < 0 ? '−' : '';
   const a = Math.abs(n);
-  if (a >= 1_000_000_000) return `${sign}Rs ${(a / 1e9).toFixed(1)}B`;
-  if (a >= 1_000_000) return `${sign}Rs ${(a / 1e6).toFixed(1)}M`;
-  if (a >= 10_000) return `${sign}Rs ${Math.round(a / 1e3)}K`;
-  if (a >= 1_000) return `${sign}Rs ${(a / 1e3).toFixed(1)}K`;
-  return `${sign}Rs ${Math.round(a).toLocaleString()}`;
+  if (a >= 1_000_000_000) return `${sign}${currencyPrefix()}${(a / 1e9).toFixed(1)}B`;
+  if (a >= 1_000_000) return `${sign}${currencyPrefix()}${(a / 1e6).toFixed(1)}M`;
+  if (a >= 10_000) return `${sign}${currencyPrefix()}${Math.round(a / 1e3)}K`;
+  if (a >= 1_000) return `${sign}${currencyPrefix()}${(a / 1e3).toFixed(1)}K`;
+  return `${sign}${currencyPrefix()}${Math.round(a).toLocaleString()}`;
 };

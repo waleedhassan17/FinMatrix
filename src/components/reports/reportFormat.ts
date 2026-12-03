@@ -8,6 +8,7 @@
 
 import dayjs from 'dayjs';
 import { formatCurrency } from '../../utils/formatters';
+import { currencyPrefix } from '../../utils/currency';
 
 /**
  * Accounting-style money: negatives in parentheses rather than with a minus.
@@ -19,7 +20,7 @@ import { formatCurrency } from '../../utils/formatters';
  * itself is untouched — the KPI tiles and every non-statement surface keep
  * their existing minus-sign format.
  */
-export const parenNegative = (n: number, currency = 'Rs '): string => {
+export const parenNegative = (n: number, currency: string = currencyPrefix()): string => {
   const value = Number.isFinite(n) ? n : 0;
   const body = formatCurrency(Math.abs(value), currency);
   return value < 0 ? `(${body})` : body;

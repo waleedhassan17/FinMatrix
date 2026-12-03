@@ -45,6 +45,7 @@ import {
 import { selectPendingApprovalCount } from '../InventoryApproval/inventoryApprovalSlice';
 import CustomButton from '../../../../Custom-Components/CustomButton';
 import { useCreditLimitPrompt } from '../../../../hooks/useCreditLimitPrompt';
+import { currencyPrefix } from '../../../../utils/currency';
 
 // Design-system tokens (see src/theme/theme.ts).
 const { colors, radius, spacing, typography } = THEME;
@@ -297,7 +298,7 @@ const AssignDeliveriesScreen: React.FC = () => {
             soNumbers.length
               ? `Sales Order${soNumbers.length === 1 ? '' : 's'} ${soNumbers.join(', ')} created (non-posting)`
               : 'sale document created'
-          }. Stock moved to Goods in Transit at cost (Rs ${gitTotal.toLocaleString()}). Revenue posts only when you approve the completed delivery.`
+          }. Stock moved to Goods in Transit at cost (${currencyPrefix()}${gitTotal.toLocaleString()}). Revenue posts only when you approve the completed delivery.`
         : '';
       Alert.alert(
         'Assigned',

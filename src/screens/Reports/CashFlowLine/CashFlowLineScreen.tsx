@@ -34,7 +34,7 @@ import { rangeText } from '../shared/PeriodSheet';
 
 const { colors, radius, spacing, typography } = THEME;
 
-const rs = (n: number) => parenNegative(n, 'Rs ');
+const rs = (n: number) => parenNegative(n);
 
 const CashFlowLineScreen: React.FC = () => {
   const navigation = useNavigation();

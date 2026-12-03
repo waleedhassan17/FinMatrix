@@ -30,7 +30,7 @@ import { fetchAllPages } from '../../models/documentListModel';
 
 type Nav = NativeStackNavigationProp<TransactionsStackParamList>;
 type Rt = RouteProp<TransactionsStackParamList, 'VendorCreditDetail'>;
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 const VendorCreditDetailScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();

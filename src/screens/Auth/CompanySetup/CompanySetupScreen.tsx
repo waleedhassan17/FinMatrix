@@ -22,8 +22,6 @@ import {
   AuthLayout,
   AuthHeader,
   AuthFooterBar,
-  AuthOptionCard,
-  AuthChips,
   AuthSectionLabel,
   AuthSteps
 } from '../../../components/auth/AuthUI';
@@ -61,31 +59,16 @@ const CompanySetupScreen: React.FC<Props> = ({ navigation }) => {
     <AuthLayout
       header={
         <AuthHeader
-          pill="Getting Started"
-          title="Set up your workspace"
-          subtitle="Register your company to start managing finances, inventory, and deliveries."
+          title="Set up your company"
+          subtitle="Register your business to start keeping its books, stock and deliveries in FinMatrix."
           step={{ current: 1, total: 4 }}
         />
       }
       footer={
         <AuthFooterBar
-          primary={{ label: 'Get Started', onPress: start }}
-          note="Your data is encrypted and secure"
+          primary={{ label: 'Register your business', onPress: start }}
         />
       }>
-      {/* Presentational only — "Get Started" below is the single action.
-          Two tap targets for one outcome makes the user wonder if they do
-          different things. */}
-      <AuthOptionCard
-        icon="briefcase"
-        title="Create New Company"
-        badge="New"
-        tagline="Register your business, set up agencies, and invite your team members"
-        selectable={false}
-      />
-
-      <AuthChips items={['Agencies', 'Team', 'Inventory']} />
-
       <AuthSectionLabel>What happens next</AuthSectionLabel>
       <AuthSteps items={NEXT_STEPS} />
     </AuthLayout>

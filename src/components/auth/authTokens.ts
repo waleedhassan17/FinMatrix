@@ -1,122 +1,100 @@
 // ═══════════════════════════════════════════════════════
 // FinMatrix — Auth design tokens
 // ═══════════════════════════════════════════════════════
-// Implements the approved auth/onboarding design:
+// The signed-out screens (welcome, portal choice, sign-in, registration and
+// the account-status screens) share the frame of the signed-in app, so the
+// product reads as one thing from the first screen:
 //
-//   ┌─────────────────────────────┐
-//   │ NAVY HEADER                 │  wordmark · status pill · back chip
-//   │  Title                      │  title + subtitle
-//   │  ▬▬ ▬▬ ──   Step 1 of 3     │  segmented progress + step label
-//   ╰─────────────────────────────╯  rounded bottom corners
-//   │ light body                  │  white cards on a soft grey canvas
+//   ╭─────────────────────────────╮
+//   │ NAVY HEADER (HEADER_BG)     │  back arrow · logo
+//   │ Sign in                     │  title + one line, sentence case
+//   │ Business Portal             │
+//   ╰─────────────────────────────╯  the app header's 26pt corner
+//   │ grey canvas, white cards    │  48dp fields, label above, error below
+//   │ Help · Privacy · Version    │  help/legal line at the end of the page
 //   ├─────────────────────────────┤
-//   │  [ Primary action    → ]    │  sticky footer bar
-//   │      Secondary link         │
+//   │ [        Sign in        ]   │  sticky action bar: one navy primary
 //   └─────────────────────────────┘
 //
-// The header is the anchor and always sits flush to the top. The footer is
-// pinned so the primary action is reachable without scrolling on long forms.
+// What it no longer carries: uppercase pills with glowing dots, icon tiles as
+// decoration, arrows on buttons, trust badges, a 40pt hero title. Navy marks
+// the header and the one primary action; status colours state facts only.
 
-import { THEME } from '../../theme';
+import { HEADER_BG, HEADER_RADIUS, THEME } from '../../theme';
+
+const { colors } = THEME;
 
 export const AUTH = {
-  // The auth flow has its own colour world (see below) but shares the app's
-  // typeface. Redefining Platform.select() here meant a brand font would have
-  // had to be set in two places and would silently have missed this flow.
+  // The auth flow shares the app's typeface and palette.
   font: THEME.typography.fontFamily,
 
-  // ── Header ──
-  // ONE flat dark navy across every auth screen. No gradient, no decorative
-  // bloom — a single colour is what makes the flow read as one product, and
-  // the header's job is to frame the title, not to be looked at.
+  // ── Header: the signed-in app's header, exactly (theme.ts) ──
   header: {
-    bg: '#111D28',
-    title: '#FFFFFF',
-    subtitle: 'rgba(255,255,255,0.60)',
-    pillBg: 'rgba(255,255,255,0.10)',
-    pillText: 'rgba(255,255,255,0.88)',
-    chipBg: 'rgba(255,255,255,0.10)',
-    radius: 26,
+    bg: HEADER_BG,
+    title: colors.neutral0,
+    subtitle: 'rgba(255,255,255,0.68)',
+    eyebrow: 'rgba(255,255,255,0.78)',
+    stepOff: 'rgba(255,255,255,0.22)',
+    radius: HEADER_RADIUS,
   },
 
-  // ── Body (light) ──
-  canvas: '#F4F6F8',
-  surface: '#FFFFFF',
-  sunken: '#F1F4F7',
+  canvas: colors.background,
+  surface: colors.surface,
+  /** Pressed rows and quiet fills. */
+  sunken: colors.neutral50,
 
+  // Text greys chosen for contrast on white: secondary text at 4.7:1, the
+  // placeholder still readable. The app's textTertiary (#94A3B8) is too faint
+  // for the sentences these pages are made of.
   ink: {
-    900: '#0F172A', // headings
+    900: colors.textPrimary, // headings
     700: '#334155', // body
     500: '#64748B', // secondary
     400: '#94A3B8', // placeholder / muted
   },
 
-  // Same hairline as THEME.colors.border — kept as a literal because this file
-  // defines the auth palette and must not import the app theme. These two were
-  // '#E5E9EF' and '#E4E9EF': indistinguishable, and both too light to see.
-  line: '#D3DAE3',
-  // One step darker again, because `line` moved down to what this used to be.
-  // Left equal, a filled OTP box and a radio ring would have become
-  // indistinguishable from an empty one — the emphasis these carry IS the
-  // difference between the two tokens.
-  lineStrong: '#C1CAD5',
+  line: colors.border,
+  /** Field outlines: a control must be visible before it is focused. */
+  lineStrong: colors.borderStrong,
 
-  // ── Brand ──
-  // The UI accent on LIGHT grounds — the sign-in button, links, checkmarks.
-  // Navy, matching THEME.colors.primary, because the app behind this flow is
-  // navy: a green Sign In button handing off to a navy dashboard read as two
-  // different products.
-  brand: '#1F4E79',
-  brandDark: '#163A5C',
-  mint: '#EAF0F6',
-  mintBorder: '#C7D8E8',
+  brand: colors.primary,
+  brandDark: colors.primaryDark,
+  /** Quiet navy tint behind a row's icon. */
+  brandTint: colors.primaryLight,
 
-  // The accent on the DARK header — the portal pill's dot and the progress
-  // segments. Green because navy on a #111D28 header would be invisible. It no
-  // longer colours the wordmark: the header carries the brand mark now, whose
-  // red rule comes from THEME.colors.brandRed.
-  brandDot: '#10B981',
-
-  // ── Status tints ──
+  // ── Status tints (facts only: an error, a warning, a success) ──
+  // `info` is neutral grey: a hint is not good news, so it is not green.
   status: {
-    success: { fg: '#065F46', bg: '#E7F7F0', border: '#BCE6D2', accent: '#0E9F6E' },
-    info: { fg: '#0F5132', bg: '#E7F7F0', border: '#BCE6D2', accent: '#0E9F6E' },
-    warning: { fg: '#92400E', bg: '#FEF3C7', border: '#FDE68A', accent: '#F59E0B' },
-    error: { fg: '#991B1B', bg: '#FEF2F2', border: '#FECACA', accent: '#DC2626' },
+    // Text one shade darker than the accent so a sentence in it stays legible.
+    success: { fg: '#166534', bg: colors.successLighter, border: colors.successLight, accent: colors.success },
+    info: { fg: colors.textSecondary, bg: colors.neutral50, border: colors.border, accent: colors.textTertiary },
+    warning: { fg: '#92400E', bg: colors.warningLighter, border: colors.warningLight, accent: colors.warning },
+    error: { fg: '#991B1B', bg: colors.dangerLighter, border: colors.dangerLight, accent: colors.danger },
   },
 
   /** 4px grid. */
   space: { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 },
 
-  radius: { sm: 8, md: 10, lg: 12, xl: 16, pill: 999 },
+  /** Controls sit at 8; cards at 12 — as in the signed-in app. */
+  radius: { sm: 6, md: 8, lg: 12, xl: 12, pill: 999 },
 
-  /** One height for inputs; the primary button is taller for thumb reach. */
-  control: { height: 52, radius: 12 },
-  button: { height: 54, radius: 12 },
+  /** One control height across the product (THEME.form.controlHeight). */
+  control: { height: THEME.form.controlHeight, radius: 8 },
+  button: { height: THEME.form.controlHeight, radius: 8 },
 
-  /** Icon tile beside a section or heading. */
-  tile: { size: 48, radius: 14 },
-
+  /** The form column on a tablet or the web build. */
   maxWidth: 440,
 
-  cardShadow: {
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
-  },
-  /** The sticky footer lifts off the content it covers. */
-  footerShadow: {
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    elevation: 12,
-  },
+  cardShadow: THEME.shadows.xs,
 } as const;
 
 export type AuthTone = 'success' | 'info' | 'warning' | 'error';
+
+/** Where the sign-in footer's links go. */
+export const AUTH_LINKS = {
+  help: 'mailto:support@finmatrix.pk',
+  privacy: 'https://finmatrix.crontechnologies.com/privacy',
+} as const;
 
 /** Back-compat alias for screens still importing the old name. */
 export const AUTH_DS = AUTH;

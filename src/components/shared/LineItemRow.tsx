@@ -153,7 +153,7 @@ const LineItemRow: React.FC<LineItemRowProps> = ({
       {/* Calculated amount */}
       <View style={styles.amountRow}>
         <Text style={styles.amountLabel}>Line Total</Text>
-        <Text style={styles.amountValue}>{formatCurrency(lineAmount, 'Rs ')}</Text>
+        <Text style={styles.amountValue}>{formatCurrency(lineAmount)}</Text>
       </View>
 
     </View>

@@ -24,7 +24,7 @@ import { ReportContainer, ReportHeader, Badge, EmptyBlock, LoadingBlock, ErrorBl
 const { typography } = THEME;
 
 type Nav = NativeStackNavigationProp<MoreStackParamList>;
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 const STATUS_COLOR: Record<string, string> = { draft: THEME.colors.textSecondary, processed: ACCENT.blue, paid: ACCENT.green };
 
 const PayrollRunListScreen: React.FC = () => {

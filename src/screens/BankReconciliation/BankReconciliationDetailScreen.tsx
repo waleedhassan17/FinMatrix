@@ -19,7 +19,7 @@ const { colors, typography } = THEME;
 
 type Nav = NativeStackNavigationProp<MoreStackParamList>;
 type Rt = RouteProp<MoreStackParamList, 'BankReconciliationDetail'>;
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 const BankReconciliationDetailScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();

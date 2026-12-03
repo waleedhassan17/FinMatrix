@@ -21,7 +21,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
 import type { TrendPoint } from '../../models/analyticsDashboardModel';
-import { C, FONT, TINT, card, compactRs } from './dashboardTheme';
+import { C, FONT, TINT, card, compactMoney } from './dashboardTheme';
 import { AGING_RAMP, THEME, rampSteps } from '../../theme';
 
 // Design-system tokens (see src/theme/theme.ts).
@@ -192,7 +192,7 @@ export const RevenueTrendCard: React.FC<{ points: TrendPoint[] | null }> = ({ po
       <View style={s.revTopRow}>
         <View style={s.revHeadBlock}>
           <Text style={s.revValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-            {compactRs(selected.value)}
+            {compactMoney(selected.value)}
           </Text>
           <Text style={s.revCaption} numberOfLines={1}>
             {fullMonth(selected.label)}
@@ -239,7 +239,7 @@ export const RevenueTrendCard: React.FC<{ points: TrendPoint[] | null }> = ({ po
               accessibilityRole="button"
               accessibilityState={{ selected: on, disabled: !sl.point }}
               accessibilityLabel={
-                sl.point ? `${sl.label}: ${compactRs(value)}${mtd}` : `${sl.label}: no revenue${mtd}`
+                sl.point ? `${sl.label}: ${compactMoney(value)}${mtd}` : `${sl.label}: no revenue${mtd}`
               }
             >
               <View style={[s.revBar, { height: h, backgroundColor: shades[i] }]} />
@@ -285,7 +285,7 @@ export const RevenueTrendCard: React.FC<{ points: TrendPoint[] | null }> = ({ po
         <View style={s.revFooter}>
           <View style={s.revFootItem}>
             <Text style={s.revFootCaption}>Average / month</Text>
-            <Text style={s.revFootValue}>{compactRs(avg)}</Text>
+            <Text style={s.revFootValue}>{compactMoney(avg)}</Text>
           </View>
           <View style={s.revFootDivider} />
           <View style={s.revFootItem}>
@@ -293,7 +293,7 @@ export const RevenueTrendCard: React.FC<{ points: TrendPoint[] | null }> = ({ po
                 window — averaging Rs 23K over five slots when four of them
                 predate the company would understate every month. */}
             <Text style={s.revFootCaption}>Total · {monthsWithData} mo</Text>
-            <Text style={s.revFootValue}>{compactRs(total)}</Text>
+            <Text style={s.revFootValue}>{compactMoney(total)}</Text>
           </View>
         </View>
       )}

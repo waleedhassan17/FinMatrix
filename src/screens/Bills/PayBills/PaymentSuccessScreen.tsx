@@ -56,11 +56,11 @@ const PaymentSuccessScreen: React.FC = () => {
           <View style={styles.tick}>
             <Feather name="check" size={30} color={THEME.colors.neutral0} />
           </View>
-          <Text style={styles.amount}>{formatCurrency(amount + creditApplied, 'Rs ')}</Text>
+          <Text style={styles.amount}>{formatCurrency(amount + creditApplied)}</Text>
           <Text style={styles.heroSub}>settled with {vendorName}</Text>
           {creditApplied > 0 && (
             <Text style={styles.creditSplit}>
-              {formatCurrency(amount, 'Rs ')} cash · {formatCurrency(creditApplied, 'Rs ')} vendor credit
+              {formatCurrency(amount)} cash · {formatCurrency(creditApplied)} vendor credit
             </Text>
           )}
         </View>
@@ -105,10 +105,10 @@ const PaymentSuccessScreen: React.FC = () => {
                 <Text style={styles.billRemaining}>
                   {l.remaining <= 0.005
                     ? 'Fully paid'
-                    : `${formatCurrency(l.remaining, 'Rs ')} still due`}
+                    : `${formatCurrency(l.remaining)} still due`}
                 </Text>
               </View>
-              <Text style={styles.billApplied}>{formatCurrency(l.applied, 'Rs ')}</Text>
+              <Text style={styles.billApplied}>{formatCurrency(l.applied)}</Text>
             </View>
           ))}
           {settled > 0 && (

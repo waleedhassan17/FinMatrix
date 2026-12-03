@@ -21,6 +21,7 @@ import dayjs from 'dayjs';
 
 import { THEME } from '../theme';
 import type { CompanyInfo } from './invoicePdf';
+import { currencyLabel } from './currency';
 
 const { colors } = THEME;
 
@@ -133,7 +134,7 @@ export function buildReportHtml(doc: ReportDoc, company: CompanyInfo, generatedA
     <div class="co">${esc(company.name)}</div>
     <div class="report">${esc(doc.title)}</div>
     <div class="period">${esc(doc.periodLabel)}</div>
-    <div class="meta">${esc(doc.basis ?? 'Accrual')} basis · Amounts in Rs · Generated ${esc(stamp)}</div>
+    <div class="meta">${esc(doc.basis ?? 'Accrual')} basis · Amounts in ${esc(currencyLabel())} · Generated ${esc(stamp)}</div>
   </div>`;
 
   const body = pages

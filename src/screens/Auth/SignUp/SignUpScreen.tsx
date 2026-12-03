@@ -4,8 +4,8 @@
 // Admin signup. On success the account exists but is unverified, so the user
 // is handed to the email-verification gate with their address.
 
-import React, { useMemo, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, Animated } from 'react-native';
+import React, { useMemo, useCallback, useState } from 'react';
+import { View, Text, StyleSheet, Pressable, Animated, Linking } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Feather } from '@expo/vector-icons';
 import { ROUTES } from '../../../navigations-maps/Base';
@@ -30,6 +30,9 @@ import {
   selectSignUpError
 } from './signUpSlice';
 import { validateSignUp } from '../../../models/authModel';
+import { joinPhone, splitPhone } from '../../../utils/phone';
+import { countryByCode } from '../../../config/countries';
+import { deviceCountryCode } from '../../../utils/deviceRegion';
 import type { RootStackParamList, UserRole } from '../../../types';
 import { THEME } from '../../../theme';
 
@@ -40,11 +43,14 @@ import {
   AuthHeader,
   AuthFooterBar,
   AuthField,
+  AuthCard,
   AuthNotice,
   AuthChecklist,
   AuthPrompt,
+  AuthPhoneField,
   PasswordStrength,
-  AUTH
+  AUTH,
+  AUTH_LINKS,
 } from '../../../components/auth/AuthUI';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SignUp'>;
@@ -68,6 +74,18 @@ const SignUpScreen: React.FC<Props> = ({ navigation, route }) => {
   const signUpError = useAppSelector(selectSignUpError);
 
   const [errors, setErrors] = React.useState<Record<string, string>>({});
+  // The phone is typed as a dial code + the local number and kept in the
+  // form as E.164 (what the server stores), so validation sees one shape.
+  const [phoneCountry, setPhoneCountry] = useState(deviceCountryCode);
+  const [phoneLocal, setPhoneLocal] = useState(
+    () => splitPhone(phone, countryByCode(phoneCountry)?.dialCode ?? '+92').national,
+  );
+  const setPhoneParts = (country: string, local: string) => {
+    setPhoneCountry(country);
+    setPhoneLocal(local);
+    dispatch(setPhone(joinPhone(countryByCode(country)?.dialCode ?? '+92', local) ?? ''));
+    clear('phone');
+  };
   const shakeAnim = useMemo(() => new Animated.Value(0), []);
 
   const triggerShake = useCallback(() => {
@@ -130,115 +148,123 @@ const SignUpScreen: React.FC<Props> = ({ navigation, route }) => {
     <AuthLayout
       header={
         <AuthHeader
-          pill="New Account"
           title="Create your account"
-          subtitle="Start managing your business finances with confidence."
+          subtitle="You'll set up your business next."
           onBack={() => navigation.goBack()}
         />
       }
       footer={
         <AuthFooterBar
           primary={{
-            label: 'Create Account',
+            label: 'Create account',
             onPress: handleSignUp,
             loading: isLoading,
             loadingLabel: 'Creating account',
           }}
-          note="Your data is encrypted and secure"
         />
       }>
       <Animated.View style={{ transform: [{ translateX: shakeAnim }] }}>
         {signUpError ? (
-          <AuthNotice tone="error" title="Registration error" message={signUpError} />
+          <AuthNotice tone="error" title="Couldn't create your account" message={signUpError} />
         ) : null}
 
-        <AuthField
-          label="Full name"
-          value={fullName}
-          onChangeText={t => {
-            dispatch(setFullName(t));
-            clear('fullName');
-          }}
-          placeholder="Your full name"
-          autoCapitalize="words"
-          error={errors.fullName}
-        />
+        <AuthCard>
+          <AuthField
+            label="Full name"
+            value={fullName}
+            onChangeText={t => {
+              dispatch(setFullName(t));
+              clear('fullName');
+            }}
+            autoCapitalize="words"
+            autoComplete="name"
+            textContentType="name"
+            error={errors.fullName}
+          />
 
-        <AuthField
-          label="Email address"
-          value={email}
-          onChangeText={t => {
-            dispatch(setSignUpEmail(t));
-            clear('email');
-          }}
-          placeholder="name@company.com"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-          error={errors.email}
-        />
+          <AuthField
+            label="Email address"
+            value={email}
+            onChangeText={t => {
+              dispatch(setSignUpEmail(t));
+              clear('email');
+            }}
+            placeholder="name@company.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            textContentType="emailAddress"
+            error={errors.email}
+          />
 
-        <AuthField
-          label="Phone number"
-          value={phone}
-          onChangeText={t => {
-            dispatch(setPhone(t));
-            clear('phone');
-          }}
-          placeholder="0312 3456789"
-          keyboardType="phone-pad"
-          error={errors.phone}
-          hint={errors.phone ? undefined : 'Optional'}
-        />
+          <AuthPhoneField
+            label="Mobile number (optional)"
+            country={phoneCountry}
+            onCountryChange={c => setPhoneParts(c, phoneLocal)}
+            value={phoneLocal}
+            onChangeText={v => setPhoneParts(phoneCountry, v)}
+            error={errors.phone}
+          />
 
-        <AuthField
-          label="Password"
-          value={password}
-          onChangeText={t => {
-            dispatch(setSignUpPassword(t));
-            clear('password');
-          }}
-          placeholder="Create a password"
-          secure
-          autoCapitalize="none"
-          error={errors.password}
-        />
-        <PasswordStrength score={score} label={STRENGTH_LABELS[score]} />
-        <AuthChecklist items={rules} />
-        <View style={s.gap} />
+          <AuthField
+            label="Password"
+            value={password}
+            onChangeText={t => {
+              dispatch(setSignUpPassword(t));
+              clear('password');
+            }}
+            secure
+            autoCapitalize="none"
+            autoComplete="new-password"
+            textContentType="newPassword"
+            error={errors.password}
+          />
+          <PasswordStrength score={score} label={STRENGTH_LABELS[score]} />
+          <AuthChecklist items={rules} />
 
-        <AuthField
-          label="Confirm password"
-          value={confirmPassword}
-          onChangeText={t => {
-            dispatch(setConfirmPassword(t));
-            clear('confirmPassword');
-          }}
-          placeholder="Re-enter your password"
-          secure
-          autoCapitalize="none"
-          error={errors.confirmPassword}
-          onSubmitEditing={handleSignUp}
-          returnKeyType="go"
-        />
+          <AuthField
+            label="Confirm password"
+            value={confirmPassword}
+            onChangeText={t => {
+              dispatch(setConfirmPassword(t));
+              clear('confirmPassword');
+            }}
+            secure
+            autoCapitalize="none"
+            autoComplete="new-password"
+            textContentType="newPassword"
+            error={errors.confirmPassword}
+            onSubmitEditing={handleSignUp}
+            returnKeyType="go"
+          />
+        </AuthCard>
 
-        <Pressable
-          style={s.termsRow}
-          onPress={() => {
-            dispatch(setAcceptedTerms(!acceptedTerms));
-            clear('acceptedTerms');
-          }}
-          hitSlop={6}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: acceptedTerms }}>
-          <View style={[s.checkbox, acceptedTerms && s.checkboxOn]}>
-            {acceptedTerms ? <Feather name="check" size={12} color={colors.neutral0} /> : null}
-          </View>
+        <View style={s.termsRow}>
+          <Pressable
+            style={s.checkHit}
+            onPress={() => {
+              dispatch(setAcceptedTerms(!acceptedTerms));
+              clear('acceptedTerms');
+            }}
+            accessibilityRole="checkbox"
+            accessibilityLabel="I have read the privacy policy"
+            accessibilityState={{ checked: acceptedTerms }}>
+            <View style={[s.checkbox, acceptedTerms && s.checkboxOn]}>
+              {acceptedTerms ? <Feather name="check" size={14} color={colors.neutral0} /> : null}
+            </View>
+          </Pressable>
           <Text style={s.termsText}>
-            I agree to the <Text style={s.termsStrong}>Terms of Service</Text> and{' '}
-            <Text style={s.termsStrong}>Privacy Policy</Text>
+            I have read the{' '}
+            <Text
+              style={s.termsLink}
+              onPress={() => Linking.openURL(AUTH_LINKS.privacy)}
+              accessibilityRole="link">
+              privacy policy
+            </Text>
+            .
           </Text>
-        </Pressable>
+        </View>
         {errors.acceptedTerms ? (
           <Text style={s.termsError}>{errors.acceptedTerms}</Text>
         ) : null}
@@ -255,39 +281,39 @@ const SignUpScreen: React.FC<Props> = ({ navigation, route }) => {
 };
 
 const s = StyleSheet.create({
-  gap: { height: AUTH.space.xl },
   termsRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: AUTH.space.md,
-    marginTop: AUTH.space.xs,
+    alignItems: 'center',
+    gap: AUTH.space.xs,
+    marginLeft: -AUTH.space.md,
   },
+  // 48dp touch target around a 20dp box.
+  checkHit: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   checkbox: {
     width: 20,
     height: 20,
-    borderRadius: 6,
+    borderRadius: 4,
     borderWidth: 1.5,
     borderColor: AUTH.lineStrong,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 1,
   },
   checkboxOn: { backgroundColor: AUTH.brand, borderColor: AUTH.brand },
   termsText: {
     ...THEME.typography.bodySm,
     flex: 1,
     fontFamily: AUTH.font,
-    lineHeight: 21,
-    color: AUTH.ink[500],
+    lineHeight: 20,
+    color: AUTH.ink[700],
   },
-  termsStrong: { color: AUTH.ink[900], fontWeight: typography.labelLg.fontWeight },
+  termsLink: { color: AUTH.brand, fontWeight: typography.labelMd.fontWeight },
   termsError: {
     ...THEME.typography.caption,
     fontFamily: AUTH.font,
     color: AUTH.status.error.fg,
-    marginTop: AUTH.space.sm,
+    marginTop: AUTH.space.xs,
   },
-  bottomRow: { marginTop: AUTH.space.xxl }
+  bottomRow: { marginTop: AUTH.space.xl },
 });
 
 export default SignUpScreen;

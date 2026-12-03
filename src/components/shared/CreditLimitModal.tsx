@@ -15,7 +15,7 @@ import { useIsOwner } from '../../hooks/useCapability';
 import { MIN_OVERRIDE_REASON, type CreditAssessment } from '../../models/creditModel';
 
 const { colors, radius, spacing, typography } = THEME;
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 interface Props {
   assessment: CreditAssessment | null;

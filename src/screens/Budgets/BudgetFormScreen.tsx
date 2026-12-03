@@ -24,7 +24,7 @@ interface LineDraft {
   /** Monthly seasonality from prior-year actuals (prefill); even split when absent. */
   months?: number[];
 }
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 const BudgetFormScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();

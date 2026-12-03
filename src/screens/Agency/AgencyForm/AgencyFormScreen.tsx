@@ -217,7 +217,7 @@ const AgencyFormScreen: React.FC = () => {
             </View>
             <View style={{ flex: 1 }}>
               <CustomDropdown
-                label="Province"
+                label="State / province / region"
                 options={PROVINCE_OPTIONS}
                 value={form.province}
                 onChange={v => updateField('province', v)}
@@ -230,7 +230,7 @@ const AgencyFormScreen: React.FC = () => {
             label="Phone *"
             value={form.contactPhone}
             onChangeText={v => updateField('contactPhone', v)}
-            placeholder="+92-XXX-XXXXXXX"
+            placeholder="Include the country code"
             keyboardType="phone-pad"
             error={form.errors.contactPhone}
           />

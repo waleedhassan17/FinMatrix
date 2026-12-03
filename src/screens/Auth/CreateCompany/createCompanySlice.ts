@@ -14,7 +14,12 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { createAppSlice } from '@store/createAppSlice';
 
-/** Every field on the Company Details screen. */
+/**
+ * Every field on the Company Details screen. All strings, so one reducer
+ * records any of them. The country-driven fields (currency, time zone,
+ * financial year) are empty until the user changes them: the screen shows the
+ * chosen country's defaults until then.
+ */
 export interface CompanyDraft {
   companyName: string;
   industry: string;
@@ -23,7 +28,19 @@ export interface CompanyDraft {
   city: string;
   stateProv: string;
   zipCode: string;
+  /** The country's English name, as the address stores it. */
   country: string;
+  /** ISO 3166 code of `country`. */
+  countryCode: string;
+  /** ISO 4217 home currency. */
+  currency: string;
+  /** IANA time zone. */
+  timeZone: string;
+  /** "1".."12". */
+  fiscalYearStartMonth: string;
+  /** The phone's country (its dial code), ISO 3166. */
+  phoneCountry: string;
+  /** The phone as typed locally, without the dial code. */
   phone: string;
   email: string;
   website: string;
@@ -51,7 +68,13 @@ const EMPTY_DRAFT: CompanyDraft = {
   city: '',
   stateProv: '',
   zipCode: '',
-  country: 'Pakistan',
+  // No country until one is chosen: the screen guesses from the device.
+  country: '',
+  countryCode: '',
+  currency: '',
+  timeZone: '',
+  fiscalYearStartMonth: '',
+  phoneCountry: '',
   phone: '',
   email: '',
   website: '',

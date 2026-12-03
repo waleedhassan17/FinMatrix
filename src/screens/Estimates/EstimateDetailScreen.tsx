@@ -31,7 +31,7 @@ import { estimateForPdf } from '../../utils/documentPdfAdapters';
 
 type Nav = NativeStackNavigationProp<TransactionsStackParamList>;
 type Rt = RouteProp<TransactionsStackParamList, 'EstimateDetail'>;
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 /** What the server said about a rejected thunk. These convert thunks
  *  rejectWithValue (keeping code and details), so the message is on `payload`. */
 const failureText = (r: any) => r?.payload?.message ?? r?.error?.message ?? 'Please try again.';

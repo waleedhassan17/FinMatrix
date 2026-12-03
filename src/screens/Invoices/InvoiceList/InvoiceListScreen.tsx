@@ -196,9 +196,9 @@ const InvoiceListScreen: React.FC = () => {
         metaLeft={`Issued: ${formatDate(inv.issueDate)}`}
         metaRight={`Due: ${formatDate(inv.dueDate)}`}
         primaryLabel="Total"
-        primaryValue={formatCurrency(inv.total, 'Rs ')}
+        primaryValue={formatCurrency(inv.total)}
         secondaryLabel="Balance"
-        secondaryValue={formatCurrency(balance, 'Rs ')}
+        secondaryValue={formatCurrency(balance)}
         secondaryColor={balance > 0 ? colors.danger : colors.success}
         trailing={
           connectEnabled && inv.lastMessageStatus ? (
@@ -285,12 +285,12 @@ const InvoiceListScreen: React.FC = () => {
             items={[
               {
                 label: 'Outstanding',
-                value: formatCurrency(totalOutstanding, 'Rs '),
+                value: formatCurrency(totalOutstanding),
                 caption: `${openCount} open invoice${openCount === 1 ? '' : 's'}`,
               },
               {
                 label: 'Overdue',
-                value: formatCurrency(overdueAmount, 'Rs '),
+                value: formatCurrency(overdueAmount),
                 tone: overdueAmount > 0 ? 'danger' : 'default',
                 caption: overdueCount > 0 ? `${overdueCount} past due` : 'Nothing past due',
               },

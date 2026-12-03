@@ -52,7 +52,7 @@ interface Props {
   allowCreate?: boolean;
 }
 
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 const MoneyAccountDropdown: React.FC<Props> = ({
   label,

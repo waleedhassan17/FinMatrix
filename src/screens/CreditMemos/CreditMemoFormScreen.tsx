@@ -33,7 +33,7 @@ interface LineDraft { itemId: string; description: string; quantity: string; uni
 // Blank rather than '1' / '0' — see the note in SalesOrderFormScreen. Lines
 // pre-filled from a delivery reversal carry real figures and are unaffected.
 const blankLine = (): LineDraft => ({ itemId: '', description: '', quantity: '', unitPrice: '', taxRate: '0' });
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 const CreditMemoFormScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();

@@ -20,7 +20,7 @@
 // flow's design language and drifts away from the action that produced it.
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, AppState } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, AppState, Pressable } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList, UserRole } from '../../../types';
@@ -36,12 +36,10 @@ import { useSignOut } from '../../../hooks/useSignOut';
 import { THEME } from '../../../theme';
 
 // Design-system tokens (see src/theme/theme.ts).
-const { typography } = THEME;
 import {
   AuthLayout,
   AuthHeader,
   AuthFooterBar,
-  AuthIconTile,
   AuthNotice,
   AuthHelpCard,
   AUTH,
@@ -208,7 +206,6 @@ const EmailVerificationScreen: React.FC = () => {
     <AuthLayout
       header={
         <AuthHeader
-          pill="Verify Email"
           title={verified ? 'Email verified' : 'Verify your email'}
           subtitle={
             verified
@@ -225,14 +222,14 @@ const EmailVerificationScreen: React.FC = () => {
             label: verified
               ? isAuthenticated
                 ? 'Continue'
-                : 'Go to Sign In'
+                : 'Go to sign in'
               : "I've verified — continue",
             onPress: handleContinue,
             loading: isChecking,
             loadingLabel: 'Checking',
             disabled: isVerifying,
           }}
-          secondary={{ label: 'Back to Sign In', onPress: handleBackToSignIn }}
+          secondary={{ label: 'Back to sign in', onPress: handleBackToSignIn }}
         />
       }>
       {notice ? (
@@ -242,12 +239,6 @@ const EmailVerificationScreen: React.FC = () => {
           onDismiss={() => setNotice(null)}
         />
       ) : null}
-
-      <AuthIconTile
-        icon={verified ? 'check-circle' : 'mail'}
-        tone={verified ? 'success' : 'brand'}
-        style={styles.tile}
-      />
 
       {isVerifying ? (
         <ActivityIndicator color={AUTH.brand} style={styles.spinner} />
@@ -275,31 +266,28 @@ const EmailVerificationScreen: React.FC = () => {
       ) : null}
 
       {!verified ? (
-        <Text
-          style={[styles.resend, (cooldown > 0 || isResending) && styles.resendOff]}
+        <Pressable
           onPress={cooldown > 0 || isResending ? undefined : handleResend}
-          accessibilityRole="button">
-          {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend verification email'}
-        </Text>
+          disabled={cooldown > 0 || isResending}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: cooldown > 0 || isResending }}
+          style={styles.resendHit}>
+          <Text style={[styles.resend, (cooldown > 0 || isResending) && styles.resendOff]}>
+            {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend verification email'}
+          </Text>
+        </Pressable>
       ) : null}
     </AuthLayout>
   );
 };
 
 const styles = StyleSheet.create({
-  tile: { marginBottom: AUTH.space.xl },
   spinner: { marginBottom: AUTH.space.lg },
   // Label above value, both left-aligned. Pushing the address to the right
   // edge squeezes long ones and forces the eye across the card to read the
   // one thing that matters here.
   sentTo: {
     gap: 2,
-    backgroundColor: AUTH.surface,
-    borderWidth: 1,
-    borderColor: AUTH.line,
-    borderRadius: AUTH.radius.lg,
-    paddingVertical: AUTH.space.lg,
-    paddingHorizontal: AUTH.space.lg,
     marginBottom: AUTH.space.lg,
   },
   sentToLabel: { ...THEME.typography.caption, fontFamily: AUTH.font, color: AUTH.ink[500] },
@@ -308,14 +296,13 @@ const styles = StyleSheet.create({
     fontFamily: AUTH.font,
     color: AUTH.ink[900],
   },
+  resendHit: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
   resend: {
-    ...THEME.typography.h5,
+    ...THEME.typography.labelMd,
     fontFamily: AUTH.font,
     color: AUTH.brand,
-    textAlign: 'center',
-    paddingVertical: AUTH.space.xl,
   },
-  resendOff: { color: AUTH.ink[400], fontWeight: typography.labelLg.fontWeight }
+  resendOff: { color: AUTH.ink[500] },
 });
 
 export default EmailVerificationScreen;

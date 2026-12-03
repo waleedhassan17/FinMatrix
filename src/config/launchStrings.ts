@@ -100,7 +100,7 @@ export const LAUNCH_ERRORS: Record<string, string> = {
   TRIAL_EMAIL_USED: 'This email address has already used its free trial.',
   TRIAL_PHONE_USED: 'This phone number has already used its free trial.',
   TRIAL_ALREADY_USED: 'This company has already used its free trial.',
-  TRIAL_TAX_ID_USED: 'This NTN has already been used for a free trial.',
+  TRIAL_TAX_ID_USED: 'This tax registration number has already been used for a free trial.',
   NO_PLANS_FOR_COMPANY_TYPE: "Free trials aren't available for this type of company.",
   RATE_LIMIT: 'Too many attempts. Please wait a few minutes and try again.',
   TRIAL_ENDED: 'Your free trial has ended. Your data is safe — download a backup or request activation.',

@@ -38,7 +38,7 @@ export const effectiveWhatsapp = (state: WhatsappFieldsState, phone: string) =>
 export const whatsappFieldError = (state: WhatsappFieldsState, phone: string): string | null => {
   const v = effectiveWhatsapp(state, phone).trim();
   if (!state.touched || v === '') return null;
-  return formatWhatsappPreview(v) ? null : 'Not a WhatsApp number. Use 0300 1234567 or +92 300 1234567.';
+  return formatWhatsappPreview(v) ? null : 'Not a WhatsApp number. Enter it with its country code, e.g. +971 50 123 4567.';
 };
 
 /**
@@ -74,7 +74,7 @@ const WhatsappContactFields: React.FC<Props> = ({ party, phone, state, onChange 
         label="WhatsApp number"
         value={shown}
         onChangeText={t => onChange({ ...state, value: t, touched: true })}
-        placeholder="0300 1234567"
+        placeholder="With country code, e.g. +971 50 123 4567"
         keyboardType="phone-pad"
         error={error ?? undefined}
       />

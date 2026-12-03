@@ -131,7 +131,7 @@ export const CREDIT_KIND_LABELS: Record<PartySummaryCredit['kind'], string> = {
   vendor_credit: 'Vendor credit',
 };
 
-export const rs = (n: number): string => formatCurrency(n, 'Rs ');
+export const rs = (n: number): string => formatCurrency(n);
 
 /** "Sep 28, 2026"; empty for a missing date rather than "Invalid Date". */
 export const summaryDate = (iso: string | null | undefined): string =>

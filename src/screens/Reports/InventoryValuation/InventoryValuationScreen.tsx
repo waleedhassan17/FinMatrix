@@ -80,7 +80,7 @@ const { colors, radius, spacing, typography } = THEME;
 
 type ReportsNav = NativeStackNavigationProp<ReportsStackParamList>;
 
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 const qty = (n: number) =>
   `${n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 4 })}`;
 /** Rows drawn before "Show more" — a warehouse can carry hundreds of items. */

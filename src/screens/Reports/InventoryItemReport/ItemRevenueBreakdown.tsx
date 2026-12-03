@@ -45,7 +45,7 @@ const VIEWS: { key: BreakdownView; label: string }[] = [
   { key: 'bar', label: 'Bar' },
 ];
 
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 interface Props {
   perf: ItemPerformance;

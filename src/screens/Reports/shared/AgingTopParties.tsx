@@ -37,7 +37,7 @@ interface Props {
   onFindParty: (party: TopAgingParty) => void;
 }
 
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 const AgingTopParties: React.FC<Props> = ({
   buckets,

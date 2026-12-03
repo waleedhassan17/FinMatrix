@@ -78,6 +78,7 @@ import { formatCurrency } from '../../../utils/formatters';
 import type { DiscountType, InvoiceStatus } from '../../../types';
 import type { TransactionsStackParamList } from '../../../navigators/stacks/TransactionsStack';
 import { customerOptionLabel } from '../../../models/partyCodeModel';
+import { currencyLabel } from '../../../utils/currency';
 
 // Design-system tokens (see src/theme/theme.ts).
 const { colors, radius, shadows, spacing, typography } = THEME;
@@ -85,9 +86,11 @@ const { colors, radius, shadows, spacing, typography } = THEME;
 type Nav = NativeStackNavigationProp<TransactionsStackParamList>;
 type FormRoute = RouteProp<TransactionsStackParamList, 'InvoiceForm'>;
 
-const DISCOUNT_OPTIONS = [
+// A function, not a constant: the label names the signed-in company's
+// currency, which is not known when this module loads.
+const discountOptions = () => [
   { label: 'None', value: 'none' },
-  { label: 'Fixed (Rs)', value: 'amount' },
+  { label: `Fixed (${currencyLabel()})`, value: 'amount' },
   { label: 'Percentage (%)', value: 'percent' },
 ];
 
@@ -580,7 +583,7 @@ const InvoiceFormScreen: React.FC = () => {
               <View style={{ flex: 1, marginRight: spacing.xs }}>
                 <CustomDropdown
                   label="Discount Type"
-                  options={DISCOUNT_OPTIONS}
+                  options={discountOptions()}
                   value={form.discountType}
                   onChange={v => {
                     dispatch(setField({ key: 'discountType', value: v as DiscountType }));
@@ -590,7 +593,7 @@ const InvoiceFormScreen: React.FC = () => {
               </View>
               <View style={{ flex: 1 }}>
                 <CustomInput
-                  label={form.discountType === 'percent' ? 'Discount (%)' : 'Discount (Rs)'}
+                  label={form.discountType === 'percent' ? 'Discount (%)' : `Discount (${currencyLabel()})`}
                   value={form.discountValue}
                   onChangeText={v => {
                     dispatch(setField({ key: 'discountValue', value: v.replace(/[^0-9.]/g, '') }));
@@ -629,7 +632,7 @@ const InvoiceFormScreen: React.FC = () => {
             <View style={styles.totalsDivider} />
             <View style={styles.totalsRow}>
               <Text style={styles.totalsLabel}>Subtotal</Text>
-              <Text style={styles.totalsValue}>{formatCurrency(form.subtotal, 'Rs ')}</Text>
+              <Text style={styles.totalsValue}>{formatCurrency(form.subtotal)}</Text>
             </View>
             {form.discountAmount > 0 && (
               <View style={styles.totalsRow}>
@@ -640,18 +643,18 @@ const InvoiceFormScreen: React.FC = () => {
                     : '(Fixed)'}
                 </Text>
                 <Text style={[styles.totalsValue, { color: PANEL.positive }]}>
-                  − {formatCurrency(form.discountAmount, 'Rs ')}
+                  − {formatCurrency(form.discountAmount)}
                 </Text>
               </View>
             )}
             <View style={styles.totalsRow}>
               <Text style={styles.totalsLabel}>Tax</Text>
-              <Text style={styles.totalsValue}>{formatCurrency(form.taxAmount, 'Rs ')}</Text>
+              <Text style={styles.totalsValue}>{formatCurrency(form.taxAmount)}</Text>
             </View>
             <View style={styles.totalsDivider} />
             <View style={styles.totalsRow}>
               <Text style={styles.grandTotalLabel}>Grand Total</Text>
-              <Text style={styles.grandTotalValue}>{formatCurrency(form.total, 'Rs ')}</Text>
+              <Text style={styles.grandTotalValue}>{formatCurrency(form.total)}</Text>
             </View>
           </LinearGradient>
 

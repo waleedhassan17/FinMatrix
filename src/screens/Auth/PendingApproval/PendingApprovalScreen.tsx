@@ -36,7 +36,6 @@ import {
   AuthLayout,
   AuthHeader,
   AuthFooterBar,
-  AuthIconTile,
   AuthNotice,
   AuthTimeline,
   StatusPill,
@@ -227,7 +226,6 @@ const PendingApprovalScreen: React.FC = () => {
     <AuthLayout
       header={
         <AuthHeader
-          pill={isTrialRequest ? LAUNCH.planOnTrial : 'Pending Review'}
           title={isTrialRequest ? LAUNCH.heldTitle : LAUNCH.approvalPendingTitle}
           onBack={fromLogin ? backToSignIn : undefined}
         />
@@ -238,7 +236,7 @@ const PendingApprovalScreen: React.FC = () => {
             approved
               ? { label: 'Sign in to continue', onPress: continueToSignIn }
               : {
-                  label: fromLogin ? 'Back to Sign In' : 'Check status',
+                  label: fromLogin ? 'Back to sign in' : 'Check status',
                   onPress: handleRefresh,
                   loading: checking,
                   loadingLabel: 'Checking',
@@ -260,10 +258,6 @@ const PendingApprovalScreen: React.FC = () => {
       ) : null}
 
       <View style={styles.head}>
-        <AuthIconTile
-          icon={approved ? 'check-circle' : 'clock'}
-          tone={approved ? 'success' : 'warning'}
-        />
         <StatusPill
           label={approved ? 'Approved' : 'Pending review'}
           tone={approved ? 'success' : 'warning'}
@@ -322,17 +316,12 @@ const PendingApprovalScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: AUTH.space.lg,
-    marginBottom: AUTH.space.xl,
-  },
+  head: { marginBottom: AUTH.space.md },
   body: {
     ...THEME.typography.bodySm,
     fontFamily: AUTH.font,
     lineHeight: 22,
-    color: AUTH.ink[500],
+    color: AUTH.ink[700],
     marginBottom: AUTH.space.xl,
   }
 });

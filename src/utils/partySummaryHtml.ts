@@ -61,14 +61,14 @@ export function buildPartySummaryHtml(
   const companyLines = [
     [company.addressLine1, company.addressLine2].filter(Boolean).join(', '),
     [company.phone, company.email].filter(Boolean).join(' · '),
-    company.taxId ? `NTN ${company.taxId}` : '',
+    company.taxId ? `${company.taxIdLabel ?? 'Tax ID'} ${company.taxId}` : '',
   ].filter(Boolean);
 
   const partyLines = [
     s.party.contactPerson ? `Attn: ${s.party.contactPerson}` : '',
     s.party.address,
     [s.party.phone, s.party.email].filter(Boolean).join(' · '),
-    s.party.taxId ? `NTN ${s.party.taxId}` : '',
+    s.party.taxId ? `Tax ID ${s.party.taxId}` : '',
   ].filter(Boolean);
 
   const meta: [string, string][] = [

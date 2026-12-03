@@ -78,6 +78,11 @@ export interface User {
   subscription?: SubscriptionSummary | null;
   /** What a pending company waits on: a held trial, an approval, a payment. */
   pendingKind?: 'trial' | 'approval' | 'payment' | null;
+  /**
+   * The company's home currency (ISO 4217). Every amount is shown in it —
+   * store.ts hands it to utils/currency.ts. Null on older sessions: PKR.
+   */
+  homeCurrency?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -775,7 +780,7 @@ export interface BankReconciliation {
 }
 
 // ─── Tax ──────────────────────────────────────────────
-export type TaxType = 'GST' | 'WHT' | 'Income Tax' | 'Sales Tax' | 'Custom';
+export type TaxType = 'VAT' | 'GST' | 'WHT' | 'Income Tax' | 'Sales Tax' | 'Custom';
 
 export interface TaxRate {
   id: string;

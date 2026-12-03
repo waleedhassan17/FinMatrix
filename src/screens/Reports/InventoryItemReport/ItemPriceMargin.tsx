@@ -23,7 +23,7 @@ const { colors, radius, spacing, typography } = THEME;
 
 const COST_COLOR = CATEGORY_PALETTE[0];
 const MARGIN_COLOR = CATEGORY_PALETTE[1];
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 interface Props {
   facts: ItemFacts;

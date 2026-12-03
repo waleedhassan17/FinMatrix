@@ -47,7 +47,7 @@ export function buildSalesOrderMessage(
     '',
     `Please find attached sales order *${salesOrder.soNumber}* from ${company.name}.`,
     '',
-    `• Total: *${formatCurrency(salesOrder.total, 'Rs ')}*`,
+    `• Total: *${formatCurrency(salesOrder.total)}*`,
     `• Expected delivery: ${formatDate(salesOrder.expectedDate)}`,
     '',
     `Reply to this message if you have any questions.`,

@@ -3,8 +3,8 @@
 // ═══════════════════════════════════════════════════════
 // The first screen a returning user sees, and the start of the sign-in flow,
 // so it is built from the same auth kit (components/auth/AuthUI) as every
-// screen after it: the dark header with the wordmark exactly where the
-// sign-in header has it, white cards on the grey canvas, and a pinned footer.
+// screen after it: the navy header, then the three portals as rows of one
+// card, divided by hairlines — one choice, not three competing boxes.
 //
 // THREE DOORS, ONE TAP. Each card is a door, not an option: tapping it opens
 // that portal's sign-in. Two steps (pick, then Continue) bought nothing for a
@@ -24,7 +24,7 @@ import {
   AuthLayout,
   AuthHeader,
   AuthFooterBar,
-  AuthOptionCard
+  AuthLinkList,
 } from '../../components/auth/AuthUI';
 import { ROUTES } from '../../navigations-maps/Base';
 import { useAppDispatch } from '../../hooks/useReduxHooks';
@@ -68,12 +68,7 @@ const RoleSelectionScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <AuthLayout
-      header={
-        <AuthHeader
-          title="Choose your portal"
-          subtitle="Pick the portal your account belongs to."
-        />
-      }
+      header={<AuthHeader title="Sign in to FinMatrix" subtitle="Choose how you sign in." />}
       footer={
         <AuthFooterBar
           prompt={{
@@ -81,27 +76,23 @@ const RoleSelectionScreen: React.FC<Props> = ({ navigation }) => {
             action: 'Register your business',
             onPress: register,
           }}
-          note="256-bit SSL encrypted connection"
         />
       }>
-      {PORTAL_ORDER.map(portal => {
-        const p = SIGN_IN_PORTALS[portal];
-        return (
-          <AuthOptionCard
-            key={portal}
-            icon={p.icon}
-            title={p.title}
-            tagline={p.audience}
-            footnote={{
-              icon: p.credential === 'email' ? 'mail' : 'key',
-              text: p.credentialHint,
-            }}
-            trailing="chevron"
-            accessibilityHint="Opens sign-in"
-            onPress={() => choose(portal)}
-          />
-        );
-      })}
+      <AuthLinkList
+        rows={PORTAL_ORDER.map(portal => {
+          const p = SIGN_IN_PORTALS[portal];
+          return {
+            key: portal,
+            icon: p.icon,
+            title: p.title,
+            description: p.audience,
+            note: p.credentialHint,
+            accessibilityHint: 'Opens sign-in',
+            testID: `portal-${portal}`,
+            onPress: () => choose(portal),
+          };
+        })}
+      />
     </AuthLayout>
   );
 };

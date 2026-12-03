@@ -115,6 +115,7 @@ import { companyProfileSlice } from '../screens/Settings/CompanyProfile/companyP
 import { userManagementSlice } from '../screens/Settings/UserManagement/userManagementSlice';
 import { companySwitcherSlice } from '../screens/Settings/CompanySwitcher/companySwitcherSlice';
 import { globalSearchSlice } from '../screens/GlobalSearch/globalSearchSlice';
+import { setHomeCurrency } from '../utils/currency';
 
 const rootReducer = combineReducers({
   auth: authReducer,
@@ -278,5 +279,18 @@ export const store = configureStore({
 });
 
 export const persistor = persistStore(store);
+
+// Every amount follows the signed-in company's currency (utils/currency.ts).
+// Watching the store covers each way a session arrives — sign-in, the
+// restored session on launch, a refreshed /auth/me — and sign-out, which
+// clears the user and so resets it to the default.
+let appliedCurrency: string | null | undefined;
+store.subscribe(() => {
+  const next = store.getState().auth?.user?.homeCurrency ?? null;
+  if (next !== appliedCurrency) {
+    appliedCurrency = next;
+    setHomeCurrency(next);
+  }
+});
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;

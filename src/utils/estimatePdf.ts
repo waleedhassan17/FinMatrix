@@ -66,9 +66,9 @@ export function buildEstimateHtml({
         <tr class="${idx % 2 === 0 ? 'row-even' : ''}">
           ${withPhotos ? photoCellHtml(photos, l.itemId) : ''}<td class="desc">${esc(l.description || l.itemName)}</td>
           <td class="right">${esc(l.quantity)}</td>
-          <td class="right">${esc(formatCurrency(l.unitPrice, 'Rs '))}</td>
+          <td class="right">${esc(formatCurrency(l.unitPrice))}</td>
           <td class="right">${esc(l.taxRate)}%</td>
-          <td class="right strong">${esc(formatCurrency(l.amount, 'Rs '))}</td>
+          <td class="right strong">${esc(formatCurrency(l.amount))}</td>
         </tr>`,
     )
     .join('');
@@ -104,7 +104,7 @@ export function buildEstimateHtml({
               ? `Discount (${esc(estimate.discountValue)}%)`
               : 'Discount (Fixed)'
           }</td>
-          <td class="right success">− ${esc(formatCurrency(estimate.discountAmount, 'Rs '))}</td>
+          <td class="right success">− ${esc(formatCurrency(estimate.discountAmount))}</td>
         </tr>`
       : '';
 
@@ -313,7 +313,7 @@ export function buildEstimateHtml({
       </div>
       <div class="meta-block">
         <div class="meta-label">Total</div>
-        <div class="meta-value">${esc(formatCurrency(estimate.total, 'Rs '))}</div>
+        <div class="meta-value">${esc(formatCurrency(estimate.total))}</div>
       </div>
     </div>
 
@@ -345,16 +345,16 @@ export function buildEstimateHtml({
         <tbody>
           <tr>
             <td>Subtotal</td>
-            <td class="right">${esc(formatCurrency(estimate.subtotal, 'Rs '))}</td>
+            <td class="right">${esc(formatCurrency(estimate.subtotal))}</td>
           </tr>
           ${discountRow}
           <tr>
             <td>Tax</td>
-            <td class="right">${esc(formatCurrency(estimate.taxAmount, 'Rs '))}</td>
+            <td class="right">${esc(formatCurrency(estimate.taxAmount))}</td>
           </tr>
           <tr class="grand">
             <td>Grand Total</td>
-            <td class="right">${esc(formatCurrency(estimate.total, 'Rs '))}</td>
+            <td class="right">${esc(formatCurrency(estimate.total))}</td>
           </tr>
         </tbody>
       </table>

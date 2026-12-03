@@ -92,7 +92,6 @@ const CompanyTypeSelectScreen: React.FC<Props> = ({ navigation }) => {
     <AuthLayout
       header={
         <AuthHeader
-          pill="Workspace Setup"
           title="Choose your business type"
           subtitle="This decides which tools your team sees. You’ll pick a plan for it next."
           onBack={() => navigation.goBack()}

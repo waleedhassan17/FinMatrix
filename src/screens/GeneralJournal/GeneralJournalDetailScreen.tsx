@@ -25,7 +25,7 @@ import type { TransactionsStackParamList } from '../../navigators/stacks/Transac
 
 type Nav = NativeStackNavigationProp<TransactionsStackParamList>;
 type Rt = RouteProp<TransactionsStackParamList, 'JournalEntryDetail'>;
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 const GeneralJournalDetailScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();

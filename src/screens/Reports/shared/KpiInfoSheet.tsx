@@ -40,7 +40,7 @@ const formatInput = (key: string, v: number | null): string => {
   if (DAY_INPUTS.has(key) || /days$/i.test(key)) return formatKpiValue(v, 'days');
   if (/months$/i.test(key)) return formatKpiValue(v, 'months');
   if (/pct$|percent/i.test(key)) return formatKpiValue(v, 'percent');
-  return parenNegative(v, 'Rs ');
+  return parenNegative(v);
 };
 
 const KpiInfoSheet: React.FC<Props> = ({ kpi, onClose }) => {

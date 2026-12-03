@@ -73,7 +73,7 @@ const { colors, radius, spacing, typography, shadows } = THEME;
 
 type ReportsNav = NativeStackNavigationProp<ReportsStackParamList>;
 
-const rs = (n: number) => parenNegative(n, 'Rs ');
+const rs = (n: number) => parenNegative(n);
 
 /** What the figures are, per mode — the website's captions. */
 const MODE_BASIS: Record<TrialBalanceMode, string> = {

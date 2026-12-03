@@ -143,7 +143,7 @@ export const formatKpiValue = (value: number | null, unit: KpiUnit): string => {
   if (value === null) return '—';
   switch (unit) {
     case 'money':
-      return parenNegative(value, 'Rs ');
+      return parenNegative(value);
     case 'ratio':
       return signed(value, `${Math.abs(value).toFixed(2)}×`);
     case 'days':
@@ -163,7 +163,7 @@ export const formatKpiChange = (change: number, unit: KpiUnit): string => {
   const abs = Math.abs(change);
   switch (unit) {
     case 'money':
-      return `${sign}${formatCurrency(abs, 'Rs ')}`;
+      return `${sign}${formatCurrency(abs)}`;
     case 'percent':
       // A change in a percentage is in percentage POINTS, not percent.
       return `${sign}${abs.toFixed(1)} pts`;

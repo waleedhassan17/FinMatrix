@@ -28,7 +28,7 @@ const { typography } = THEME;
 type Nav = NativeStackNavigationProp<MoreStackParamList>;
 type Rt = RouteProp<MoreStackParamList, 'BankReconciliation'>;
 
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 const today = () => toIsoDate(new Date());
 // Money tolerance mirrors the backend (0.0001) with a little slack for display rounding.
 const isBalanced = (n: number) => Math.abs(n) < 0.005;

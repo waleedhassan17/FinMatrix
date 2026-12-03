@@ -77,11 +77,12 @@ import { ActionBar, FormSectionHeader, PrimaryButton } from '../../../components
 import { AllocationHeader, AllocationNote, AllocationRow } from '../../../components/transactions/AllocationRow';
 import CustomButton from '../../../Custom-Components/CustomButton';
 import { DateField, ReportHeader, HEADER_NAVY } from '../../../components/reports/ReportUI';
-import { formatCurrency, formatDate, lakhCroreWords } from '../../../utils/formatters';
+import { formatCurrency, formatDate, amountWords } from '../../../utils/formatters';
 import type { PaymentMethod } from '../../../types';
 import type { TransactionsStackParamList } from '../../../navigators/stacks/TransactionsStack';
 import { customerOptionLabel } from '../../../models/partyCodeModel';
 import MoneyAccountDropdown from '../../../components/shared/MoneyAccountDropdown';
+import { currencyLabel } from '../../../utils/currency';
 
 // Design-system tokens (see src/theme/theme.ts).
 const { colors, radius, shadows, spacing, typography } = THEME;
@@ -256,7 +257,7 @@ const ReceivePaymentScreen: React.FC = () => {
     if (creditOverUse) errs.credits = 'A credit is set to use more than it holds';
     // Amounts typed on the invoices themselves cannot add up to more than came in.
     if (totalAllocated > paymentAmount + 0.004) {
-      errs.allocations = `The invoices are allocated ${formatCurrency(totalAllocated, 'Rs ')} — more than the ${formatCurrency(paymentAmount, 'Rs ')} received.`;
+      errs.allocations = `The invoices are allocated ${formatCurrency(totalAllocated)} — more than the ${formatCurrency(paymentAmount)} received.`;
     } else if (paymentAmount > 0) {
       if (totalAllocated <= 0 && !(overpayment > 0 && form.saveOverpaymentAsCredit)) {
         errs.allocations = 'Allocate the payment to at least one invoice, or enable "Keep as customer advance".';
@@ -451,18 +452,18 @@ const ReceivePaymentScreen: React.FC = () => {
       const saved = result.payload?.data ?? result.payload;
       setReceiptId(paymentAmount > 0 ? (saved?.payment?.id ?? saved?.id ?? null) : null);
 
-      const amt = formatCurrency(paymentAmount, 'Rs ');
-      const creditNote = creditUsed > 0 ? `${formatCurrency(creditUsed, 'Rs ')} of credit on account applied` : '';
+      const amt = formatCurrency(paymentAmount);
+      const creditNote = creditUsed > 0 ? `${formatCurrency(creditUsed)} of credit on account applied` : '';
       if (paymentAmount <= 0) {
         // Credit covered it all: nothing was banked, so there is no receipt.
         setSuccessTitle('Settled from Credit');
-        setSuccessMsg(formatCurrency(creditUsed, 'Rs '));
+        setSuccessMsg(formatCurrency(creditUsed));
         setSuccessSub(`${creditNote} — no new money recorded.`);
       } else if (overpayment > 0 && form.saveOverpaymentAsCredit) {
         setSuccessTitle('Payment Recorded!');
         setSuccessMsg(amt);
         setSuccessSub(
-          [creditNote, `${formatCurrency(overpayment, 'Rs ')} held as customer advance`].filter(Boolean).join(' · '),
+          [creditNote, `${formatCurrency(overpayment)} held as customer advance`].filter(Boolean).join(' · '),
         );
       } else {
         setSuccessTitle('Payment Recorded!');
@@ -543,7 +544,7 @@ const ReceivePaymentScreen: React.FC = () => {
                 <Feather name="info" size={14} color={colors.warning} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.advanceBannerText}>
-                    {form.customerName || 'This customer'} already has {formatCurrency(creditHeld, 'Rs ')} on
+                    {form.customerName || 'This customer'} already has {formatCurrency(creditHeld)} on
                     account. If this is money they already paid, use it instead of recording new cash —
                     recording it again would count the same money twice.
                   </Text>
@@ -593,15 +594,15 @@ const ReceivePaymentScreen: React.FC = () => {
               }
             />
             <CustomInput
-              label={creditShown > 0 ? 'Amount received (Rs)' : 'Amount (Rs) *'}
+              label={creditShown > 0 ? `Amount received (${currencyLabel()})` : `Amount (${currencyLabel()}) *`}
               value={form.amount}
               onChangeText={handleAmountChange}
               placeholder="0"
               keyboardType="decimal-pad"
               error={form.errors.amount}
             />
-            {!!lakhCroreWords(form.amount) && (
-              <Text style={styles.fieldHint}>= {lakhCroreWords(form.amount)}</Text>
+            {!!amountWords(form.amount) && (
+              <Text style={styles.fieldHint}>= {amountWords(form.amount)}</Text>
             )}
             {fromSummary && hasOutstanding && !isReviewing && (
               <Text style={styles.fieldHint}>
@@ -619,7 +620,7 @@ const ReceivePaymentScreen: React.FC = () => {
               // full" — the two did one job in two different chips.
               <View style={styles.payFullRow}>
                 <CustomButton
-                  title={`${creditUsed > 0 ? 'Pay the rest' : 'Pay in full'} (${formatCurrency(totalOutstanding, 'Rs ')})`}
+                  title={`${creditUsed > 0 ? 'Pay the rest' : 'Pay in full'} (${formatCurrency(totalOutstanding)})`}
                   onPress={() => dispatch(payInFull())}
                   variant="secondary"
                   size="sm"
@@ -638,7 +639,7 @@ const ReceivePaymentScreen: React.FC = () => {
               <View style={styles.sectionCard}>
                 <View style={styles.creditHeadRow}>
                   <Text style={[styles.creditHeadText, { flex: 1 }]}>
-                    {form.customerName || 'This customer'} has {formatCurrency(creditHeld, 'Rs ')} to use —
+                    {form.customerName || 'This customer'} has {formatCurrency(creditHeld)} to use —
                     spent first, oldest due date first, before any new money.
                   </Text>
                   <TouchableOpacity
@@ -663,10 +664,10 @@ const ReceivePaymentScreen: React.FC = () => {
                               {c.reference || CREDIT_SOURCE_LABELS[c.kind]}
                             </Text>
                             <Text style={styles.creditMeta}>
-                              {CREDIT_SOURCE_LABELS[c.kind]} · {formatCurrency(c.available, 'Rs ')} available
+                              {CREDIT_SOURCE_LABELS[c.kind]} · {formatCurrency(c.available)} available
                             </Text>
                             <Text style={styles.creditApplies}>
-                              Applies {formatCurrency(spread.perCredit[c.id] ?? 0, 'Rs ')}
+                              Applies {formatCurrency(spread.perCredit[c.id] ?? 0)}
                             </Text>
                           </View>
                           <TextInput
@@ -680,7 +681,7 @@ const ReceivePaymentScreen: React.FC = () => {
                         </View>
                       );
                     })}
-                    <Text style={styles.creditTotal}>Credits used {formatCurrency(creditUsed, 'Rs ')}</Text>
+                    <Text style={styles.creditTotal}>Credits used {formatCurrency(creditUsed)}</Text>
                     {!!form.errors.credits && <Text style={styles.allocError}>{form.errors.credits}</Text>}
                   </>
                 )}
@@ -706,13 +707,13 @@ const ReceivePaymentScreen: React.FC = () => {
                       </Text>
                     </View>
                     <Text style={styles.creditRequestAmount}>
-                      {formatCurrency(parseFloat(c.amount) || 0, 'Rs ')}
+                      {formatCurrency(parseFloat(c.amount) || 0)}
                     </Text>
                   </View>
                 ))}
                 <Text style={styles.creditTotal}>
-                  {formatCurrency(requestCreditTotal, 'Rs ')} of credit, then{' '}
-                  {paymentAmount > 0 ? `${formatCurrency(paymentAmount, 'Rs ')} of new money` : 'no new money'}.
+                  {formatCurrency(requestCreditTotal)} of credit, then{' '}
+                  {paymentAmount > 0 ? `${formatCurrency(paymentAmount)} of new money` : 'no new money'}.
                 </Text>
               </View>
             </>
@@ -760,7 +761,7 @@ const ReceivePaymentScreen: React.FC = () => {
                     key={row.invoiceId}
                     kind="Invoice"
                     number={row.invoiceNumber}
-                    balance={formatCurrency(row.balance, 'Rs ')}
+                    balance={formatCurrency(row.balance)}
                     detail={`Due ${formatDate(row.dueDate)}`}
                     checked={row.checked}
                     locked={covered}
@@ -769,7 +770,7 @@ const ReceivePaymentScreen: React.FC = () => {
                     amount={
                       editing
                         ? {
-                            label: 'Applied (Rs)',
+                            label: `Applied (${currencyLabel()})`,
                             value: drafts[row.invoiceId] ?? (row.allocated > 0 ? String(row.allocated) : ''),
                             onChangeText: t => setRowAmount(row.invoiceId, t),
                             onBlur: () => endRowAmount(row.invoiceId),
@@ -779,20 +780,20 @@ const ReceivePaymentScreen: React.FC = () => {
                     }
                   >
                     {row.credit > 0 && (
-                      <AllocationNote tone="success">{formatCurrency(row.credit, 'Rs ')} from credit</AllocationNote>
+                      <AllocationNote tone="success">{formatCurrency(row.credit)} from credit</AllocationNote>
                     )}
                     {/* What this payment leaves on the invoice. */}
                     {(row.checked || covered) && (row.allocated > 0 || row.credit > 0) && (
                       <AllocationNote>
                         {cashCapOf(row) - row.allocated <= 0.004
                           ? 'Paid in full'
-                          : `${formatCurrency(Math.round((cashCapOf(row) - row.allocated) * 100) / 100, 'Rs ')} left`}
+                          : `${formatCurrency(Math.round((cashCapOf(row) - row.allocated) * 100) / 100)} left`}
                       </AllocationNote>
                     )}
                     {/* When it is not typed here, the row still says where it stands. */}
                     {!editing && (covered || row.allocated > 0) && (
                       <AllocationNote tone="success">
-                        {covered ? 'Settled by credit' : `Applied ${formatCurrency(row.allocated, 'Rs ')}`}
+                        {covered ? 'Settled by credit' : `Applied ${formatCurrency(row.allocated)}`}
                       </AllocationNote>
                     )}
                   </AllocationRow>
@@ -815,27 +816,27 @@ const ReceivePaymentScreen: React.FC = () => {
               </View>
               <View style={styles.summaryDivider} />
               {creditShown > 0 && (
-                <SummaryRow label="Credit on Account Used" value={formatCurrency(creditShown, 'Rs ')} valueColor={PANEL.positive} />
+                <SummaryRow label="Credit on Account Used" value={formatCurrency(creditShown)} valueColor={PANEL.positive} />
               )}
-              <SummaryRow label={creditShown > 0 ? 'Money Received' : 'Payment Amount'} value={formatCurrency(paymentAmount, 'Rs ')} />
-              <SummaryRow label={creditShown > 0 ? 'Money Applied to Invoices' : 'Applied to Invoices'} value={formatCurrency(totalAllocated, 'Rs ')} valueColor={totalAllocated > 0 ? PANEL.positive : undefined} />
+              <SummaryRow label={creditShown > 0 ? 'Money Received' : 'Payment Amount'} value={formatCurrency(paymentAmount)} />
+              <SummaryRow label={creditShown > 0 ? 'Money Applied to Invoices' : 'Applied to Invoices'} value={formatCurrency(totalAllocated)} valueColor={totalAllocated > 0 ? PANEL.positive : undefined} />
               {hasOutstanding && !isReviewing && (
                 <SummaryRow
                   label="Still due after this payment"
-                  value={formatCurrency(Math.max(0, Math.round((totalOutstanding - totalAllocated) * 100) / 100), 'Rs ')}
+                  value={formatCurrency(Math.max(0, Math.round((totalOutstanding - totalAllocated) * 100) / 100))}
                 />
               )}
               {creditShown > 0 && (
-                <SummaryRow label="Credit + Money Received" value={formatCurrency(Math.round((creditShown + paymentAmount) * 100) / 100, 'Rs ')} />
+                <SummaryRow label="Credit + Money Received" value={formatCurrency(Math.round((creditShown + paymentAmount) * 100) / 100)} />
               )}
               {overpayment > 0 && (
                 <>
-                  <SummaryRow label="Unapplied Amount" value={formatCurrency(overpayment, 'Rs ')} valueColor={form.saveOverpaymentAsCredit ? PANEL.caution : PANEL.negative} />
+                  <SummaryRow label="Unapplied Amount" value={formatCurrency(overpayment)} valueColor={form.saveOverpaymentAsCredit ? PANEL.caution : PANEL.negative} />
                   <View style={styles.creditToggleRow}>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.creditToggleLabel}>Keep as Customer Advance</Text>
                       <Text style={styles.creditToggleHint}>
-                        Hold {formatCurrency(overpayment, 'Rs ')} as an advance and apply it to an invoice later.
+                        Hold {formatCurrency(overpayment)} as an advance and apply it to an invoice later.
                       </Text>
                     </View>
                     <TouchableOpacity

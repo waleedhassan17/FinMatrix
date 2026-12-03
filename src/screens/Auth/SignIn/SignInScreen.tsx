@@ -13,7 +13,6 @@
 import React, { useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, Animated } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Feather } from '@expo/vector-icons';
 import { ROUTES } from '../../../navigations-maps/Base';
 import { useAppDispatch, useAppSelector } from '../../../hooks/useReduxHooks';
 import { setUser, selectSelectedRole, setSelectedRole } from '../authSlice';
@@ -22,14 +21,12 @@ import {
   setEmail,
   setUsername,
   setPassword,
-  setRememberMe,
   clearSignInError,
   submitSignInAsync,
   submitDeliverySignInAsync,
   selectSignInEmail,
   selectSignInUsername,
   selectSignInPassword,
-  selectSignInRememberMe,
   selectSignInStatus,
   selectSignInError,
   selectSignInErrorCode,
@@ -46,10 +43,10 @@ import type { RootStackParamList } from '../../../types';
 import { THEME } from '../../../theme';
 
 // Design-system tokens (see src/theme/theme.ts).
-const { colors } = THEME;
 import {
   AuthLayout,
   AuthHeader,
+  AuthCard,
   AuthFooterBar,
   AuthField,
   AuthNotice,
@@ -75,7 +72,6 @@ const SignInScreen: React.FC<Props> = ({ navigation, route }) => {
   const email = useAppSelector(selectSignInEmail);
   const username = useAppSelector(selectSignInUsername);
   const password = useAppSelector(selectSignInPassword);
-  const rememberMe = useAppSelector(selectSignInRememberMe);
   const status = useAppSelector(selectSignInStatus);
   const signInError = useAppSelector(selectSignInError);
   const signInErrorCode = useAppSelector(selectSignInErrorCode);
@@ -196,7 +192,7 @@ const SignInScreen: React.FC<Props> = ({ navigation, route }) => {
       header={
         <AuthHeader
           pill={door.title}
-          title="Welcome back"
+          title="Sign in"
           subtitle={door.signInSubtitle}
           onBack={handleBack}
         />
@@ -204,12 +200,11 @@ const SignInScreen: React.FC<Props> = ({ navigation, route }) => {
       footer={
         <AuthFooterBar
           primary={{
-            label: 'Sign In',
+            label: 'Sign in',
             onPress: handleSignIn,
             loading: isLoading,
             loadingLabel: 'Signing in',
           }}
-          note="256-bit SSL encrypted connection"
         />
       }>
       <Animated.View style={{ transform: [{ translateX: shakeAnim }] }}>
@@ -231,77 +226,75 @@ const SignInScreen: React.FC<Props> = ({ navigation, route }) => {
         ) : signInError ? (
           <AuthNotice
             tone={signInErrorCode === 'RATE_LIMITED' ? 'warning' : 'error'}
-            title={signInErrorCode === 'RATE_LIMITED' ? 'Please wait' : 'Authentication failed'}
+            title={signInErrorCode === 'RATE_LIMITED' ? 'Please wait' : "Couldn't sign you in"}
             message={signInError}
           />
         ) : null}
 
-        {isUsernamePortal ? (
-          <AuthField
-            label="Username"
-            value={username}
-            onChangeText={t => {
-              dispatch(setUsername(t));
-              if (errors.username) setErrors(p => ({ ...p, username: '' }));
-            }}
-            placeholder="Enter your username"
-            autoCapitalize="none"
-            autoCorrect={false}
-            error={errors.username}
-          />
-        ) : (
-          <AuthField
-            label="Email address"
-            value={email}
-            onChangeText={t => {
-              dispatch(setEmail(t));
-              if (errors.email) setErrors(p => ({ ...p, email: '' }));
-            }}
-            placeholder="name@company.com"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            error={errors.email}
-          />
-        )}
+        <AuthCard>
+          {isUsernamePortal ? (
+            <AuthField
+              label="Username"
+              value={username}
+              onChangeText={t => {
+                dispatch(setUsername(t));
+                if (errors.username) setErrors(p => ({ ...p, username: '' }));
+              }}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="username"
+              textContentType="username"
+              importantForAutofill="yes"
+              returnKeyType="next"
+              error={errors.username}
+            />
+          ) : (
+            <AuthField
+              label="Email address"
+              value={email}
+              onChangeText={t => {
+                dispatch(setEmail(t));
+                if (errors.email) setErrors(p => ({ ...p, email: '' }));
+              }}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="username"
+              importantForAutofill="yes"
+              returnKeyType="next"
+              error={errors.email}
+            />
+          )}
 
-        <AuthField
-          label="Password"
-          value={password}
-          onChangeText={t => {
-            dispatch(setPassword(t));
-            if (errors.password) setErrors(p => ({ ...p, password: '' }));
-          }}
-          placeholder="Enter your password"
-          secure
-          autoCapitalize="none"
-          error={errors.password}
-          onSubmitEditing={handleSignIn}
-          returnKeyType="go"
-        />
-
-        <View style={s.optRow}>
-          <Pressable
-            style={s.remRow}
-            onPress={() => dispatch(setRememberMe(!rememberMe))}
-            hitSlop={6}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: rememberMe }}>
-            <View style={[s.checkbox, rememberMe && s.checkboxOn]}>
-              {rememberMe ? <Feather name="check" size={12} color={colors.neutral0} /> : null}
-            </View>
-            <Text style={s.remLabel}>Remember me</Text>
-          </Pressable>
+          <AuthField
+            label="Password"
+            value={password}
+            onChangeText={t => {
+              dispatch(setPassword(t));
+              if (errors.password) setErrors(p => ({ ...p, password: '' }));
+            }}
+            secure
+            autoCapitalize="none"
+            autoComplete="current-password"
+            textContentType="password"
+            importantForAutofill="yes"
+            error={errors.password}
+            onSubmitEditing={handleSignIn}
+            returnKeyType="go"
+          />
 
           {!isUsernamePortal && (
-            <Text
-              style={s.link}
-              onPress={() => navigation.navigate(ROUTES.FORGOT_PASSWORD)}
-              accessibilityRole="button">
-              Forgot password?
-            </Text>
+            <View style={s.forgotRow}>
+              <Pressable
+                onPress={() => navigation.navigate(ROUTES.FORGOT_PASSWORD)}
+                accessibilityRole="link"
+                style={s.forgotHit}>
+                <Text style={s.link}>Forgot password?</Text>
+              </Pressable>
+            </View>
           )}
-        </View>
+        </AuthCard>
 
         {/* Staff and rider accounts have no inbox to reset through: only the
             owner can reset them (AuthService.forgotPassword refuses them), so
@@ -312,8 +305,8 @@ const SignInScreen: React.FC<Props> = ({ navigation, route }) => {
           </View>
         ) : (
           <AuthPrompt
-            text="Don't have an account?"
-            action="Create account"
+            text="New to FinMatrix?"
+            action="Register your business"
             onPress={() => navigation.navigate(ROUTES.SIGN_UP, { role: portal })}
             style={s.bottomRow}
           />
@@ -324,31 +317,15 @@ const SignInScreen: React.FC<Props> = ({ navigation, route }) => {
 };
 
 const s = StyleSheet.create({
-  optRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: -AUTH.space.xs,
-  },
-  remRow: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.md },
-  checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: AUTH.lineStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkboxOn: { backgroundColor: AUTH.brand, borderColor: AUTH.brand },
-  remLabel: { ...THEME.typography.bodySm, fontFamily: AUTH.font, color: AUTH.ink[700] },
+  forgotRow: { alignItems: 'flex-end', marginTop: -AUTH.space.md },
+  forgotHit: { minHeight: 44, justifyContent: 'center' },
   link: {
-    ...THEME.typography.h5,
+    ...THEME.typography.labelMd,
     fontFamily: AUTH.font,
     color: AUTH.brand,
   },
-  bottomRow: { marginTop: AUTH.space.xxl },
-  helpGap: { marginTop: AUTH.space.xxl }
+  bottomRow: { marginTop: AUTH.space.xl },
+  helpGap: { marginTop: AUTH.space.lg },
 });
 
 export default SignInScreen;

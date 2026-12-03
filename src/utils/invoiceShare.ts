@@ -82,7 +82,7 @@ export function buildInvoiceMessage(
     '',
     `Please find attached invoice *${invoice.invoiceNumber}* from ${company.name}.`,
     '',
-    `• Amount due: *${formatCurrency(balance, 'Rs ')}*`,
+    `• Amount due: *${formatCurrency(balance)}*`,
     `• Due date: ${formatDate(invoice.dueDate)}`,
     '',
     `Kindly arrange the payment at your earliest convenience. Reply to this message if you have any questions.`,

@@ -27,7 +27,7 @@ import type { Remote } from '../../../models/remoteModel';
 
 const { colors, spacing, typography } = THEME;
 
-const rs = (n: number) => parenNegative(n, 'Rs ');
+const rs = (n: number) => parenNegative(n);
 const qty = (n: number) => `${n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 4 })}`;
 const PAGE = 25;
 

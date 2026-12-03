@@ -1,10 +1,18 @@
 import dayjs from 'dayjs';
+import { currencyPrefix, minorUnits, readsLakhCrore } from './currency';
 
-export const formatCurrency = (amount: number, currency = 'Rs '): string => {
+/**
+ * An amount in the company's currency: "Rs 1,234.57", "AED 1,234.57",
+ * "JPY 1,235", "-Rs 40.00". The prefix defaults to the signed-in company's
+ * (utils/currency.ts); pass '' for a bare figure under a header that already
+ * names the currency.
+ */
+export const formatCurrency = (amount: number, currency: string = currencyPrefix()): string => {
   const sign = amount < 0 ? '-' : '';
+  const digits = minorUnits();
   const formatted = Math.abs(amount).toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
   });
   return `${sign}${currency}${formatted}`;
 };
@@ -40,25 +48,35 @@ export const truncateText = (text: string, maxLength: number): string =>
   text.length <= maxLength ? text : text.substring(0, maxLength - 3) + '...';
 
 /**
- * A large amount in the words people here count in — "60 lakh", "1 crore 25
- * lakh", "2 lakh 50 thousand" — shown beside an amount box so a missing or
- * extra zero is caught before it is saved. Null below a thousand. Mirrors the
- * web's lakhCroreWords.
+ * A large amount in words, shown beside an amount box so a missing or extra
+ * zero is caught before it is saved. Null below a thousand.
+ *
+ *   PKR, INR…  "60 lakh", "1 crore 25 lakh", "2 lakh 50 thousand"
+ *   elsewhere  "6 million", "12 million 500 thousand", "250 thousand"
+ *
+ * Mirrors the web's amountWords.
  */
-export const lakhCroreWords = (amount: number | string | null | undefined): string | null => {
+export const amountWords = (amount: number | string | null | undefined): string | null => {
   const value = Math.abs(typeof amount === 'number' ? amount : parseFloat(String(amount ?? '')));
   if (!Number.isFinite(value) || value < 1000) return null;
-  const paisa = Math.round(value * 100);
-  const whole = Math.floor(paisa / 100);
-  const crore = Math.floor(whole / 10_000_000);
-  const lakh = Math.floor((whole % 10_000_000) / 100_000);
-  const thousand = Math.floor((whole % 100_000) / 1000);
-  const rest = (paisa % 100_000) / 100;
+  const cents = Math.round(value * 100);
+  const whole = Math.floor(cents / 100);
+  // What is left below a thousand, decimals included.
+  const units = (cents % 100_000) / 100;
+  const groups: Array<[number, string]> = readsLakhCrore()
+    ? [
+        [Math.floor(whole / 10_000_000), 'crore'],
+        [Math.floor((whole % 10_000_000) / 100_000), 'lakh'],
+        [Math.floor((whole % 100_000) / 1000), 'thousand'],
+      ]
+    : [
+        [Math.floor(whole / 1_000_000_000), 'billion'],
+        [Math.floor((whole % 1_000_000_000) / 1_000_000), 'million'],
+        [Math.floor((whole % 1_000_000) / 1000), 'thousand'],
+      ];
   return [
-    crore ? `${crore} crore` : '',
-    lakh ? `${lakh} lakh` : '',
-    thousand ? `${thousand} thousand` : '',
-    rest ? String(Math.round(rest * 100) / 100) : '',
+    ...groups.map(([n, word]) => (n ? `${n} ${word}` : '')),
+    units ? String(Math.round(units * 100) / 100) : '',
   ]
     .filter(Boolean)
     .join(' ');

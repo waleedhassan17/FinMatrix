@@ -84,7 +84,7 @@ const FIELD_LABELS: Record<string, string> = {
   contactPerson: 'Contact person',
   email: 'Email',
   phone: 'Phone',
-  taxId: 'Tax ID (NTN)',
+  taxId: 'Tax ID',
   creditLimit: 'Credit limit',
   paymentTerms: 'Payment terms',
   billingAddress: 'Billing address',
@@ -104,7 +104,7 @@ export const historyValue = (field: string, value: string | boolean | null): str
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (field === 'creditLimit') {
     const n = Number(value);
-    return Number.isFinite(n) ? (n === 0 ? 'No limit' : formatCurrency(n, 'Rs ')) : value;
+    return Number.isFinite(n) ? (n === 0 ? 'No limit' : formatCurrency(n)) : value;
   }
   if (field === 'paymentTerms') return PAYMENT_TERMS_LABELS[paymentTermsFromApi(value)] ?? value;
   if (field === 'defaultExpenseAccountId') return 'Changed';

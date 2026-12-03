@@ -200,10 +200,10 @@ export function customerPaymentsSerializer(payload: any): PagedRows<CustomerPaym
       method: PAYMENT_METHOD_LABELS[String(raw?.paymentMethod ?? '')] ?? 'Other',
       // A part-payment leaves the rest in receivables; each line says how much.
       applied: (Array.isArray(raw?.applications) ? raw.applications : []).map((a: any) => {
-        const head = `${a?.invoiceNumber || 'Invoice'}: ${formatCurrency(toNumber(a?.amountApplied), 'Rs ')}`;
+        const head = `${a?.invoiceNumber || 'Invoice'}: ${formatCurrency(toNumber(a?.amountApplied))}`;
         if (a?.invoiceBalance == null) return head;
         const left = toNumber(a.invoiceBalance);
-        return left > 0.005 ? `${head} · ${formatCurrency(left, 'Rs ')} still owing` : `${head} · settled`;
+        return left > 0.005 ? `${head} · ${formatCurrency(left)} still owing` : `${head} · settled`;
       }),
     })),
     page: pagination.page ?? 1,

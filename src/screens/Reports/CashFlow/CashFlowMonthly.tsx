@@ -19,7 +19,7 @@ import { CashBalanceChart, CashInOutChart } from '../shared/MonthCharts';
 
 const { colors, radius, spacing, typography } = THEME;
 
-const rs = (n: number) => parenNegative(n, 'Rs ');
+const rs = (n: number) => parenNegative(n);
 /** "+Rs 25,500.00" / "−Rs 5,000.00" — a month's net, signed. */
 const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${rs(Math.abs(n))}`;
 

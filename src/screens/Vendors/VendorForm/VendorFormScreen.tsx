@@ -254,7 +254,7 @@ const VendorFormScreen: React.FC = () => {
               label="Phone"
               value={form.phone}
               onChangeText={v => updateField('phone', v)}
-              placeholder="+92-300-1234567"
+              placeholder="Include the country code"
               keyboardType="phone-pad"
               error={form.errors.phone}
             />
@@ -279,10 +279,10 @@ const VendorFormScreen: React.FC = () => {
               placeholder="City"
             />
             <CustomInput
-              label="State / Province"
+              label="State / province / region"
               value={form.state}
               onChangeText={v => updateField('state', v)}
-              placeholder="Province"
+              placeholder="State or region"
             />
             <View style={styles.rowFields}>
               <View style={{ flex: 1, marginRight: spacing.xs }}>
@@ -317,10 +317,10 @@ const VendorFormScreen: React.FC = () => {
               error={form.errors.paymentTerms}
             />
             <CustomInput
-              label="Tax ID (NTN)"
+              label="Tax ID"
               value={form.taxId}
               onChangeText={v => updateField('taxId', v)}
-              placeholder="NTN-XXXXXXX-X"
+              placeholder="Tax registration number"
             />
             <CustomDropdown
               label="Default Expense Account"

@@ -67,8 +67,8 @@ export function buildSalesOrderHtml({
           ${withPhotos ? photoCellHtml(photos, l.itemId) : ''}<td class="desc">${esc(l.description || l.itemName)}</td>
           <td class="right">${esc(l.quantity)}</td>
           <td class="right">${esc(l.fulfilledQuantity)}</td>
-          <td class="right">${esc(formatCurrency(l.unitPrice, 'Rs '))}</td>
-          <td class="right strong">${esc(formatCurrency(l.amount, 'Rs '))}</td>
+          <td class="right">${esc(formatCurrency(l.unitPrice))}</td>
+          <td class="right strong">${esc(formatCurrency(l.amount))}</td>
         </tr>`,
     )
     .join('');
@@ -321,7 +321,7 @@ export function buildSalesOrderHtml({
       </div>
       <div class="meta-block">
         <div class="meta-label">Total</div>
-        <div class="meta-value">${esc(formatCurrency(salesOrder.total, 'Rs '))}</div>
+        <div class="meta-value">${esc(formatCurrency(salesOrder.total))}</div>
       </div>
     </div>
 
@@ -362,15 +362,15 @@ export function buildSalesOrderHtml({
         <tbody>
           <tr>
             <td>Subtotal</td>
-            <td class="right">${esc(formatCurrency(salesOrder.subtotal, 'Rs '))}</td>
+            <td class="right">${esc(formatCurrency(salesOrder.subtotal))}</td>
           </tr>
           <tr>
             <td>Tax</td>
-            <td class="right">${esc(formatCurrency(salesOrder.taxAmount, 'Rs '))}</td>
+            <td class="right">${esc(formatCurrency(salesOrder.taxAmount))}</td>
           </tr>
           <tr class="grand">
             <td>Grand Total</td>
-            <td class="right">${esc(formatCurrency(salesOrder.total, 'Rs '))}</td>
+            <td class="right">${esc(formatCurrency(salesOrder.total))}</td>
           </tr>
         </tbody>
       </table>

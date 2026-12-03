@@ -69,7 +69,7 @@ const { colors, radius, spacing, typography } = THEME;
 
 type AnyNav = NativeStackNavigationProp<Record<string, object | undefined>>;
 
-const rs = (n: number) => parenNegative(n, 'Rs ');
+const rs = (n: number) => parenNegative(n);
 
 /** A card with a title, what it covers, and the report it opens. */
 const Panel: React.FC<{

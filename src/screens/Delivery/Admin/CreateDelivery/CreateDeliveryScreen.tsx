@@ -41,6 +41,7 @@ import { useCreditLimitPrompt } from '../../../../hooks/useCreditLimitPrompt';
 import { useIsOwner } from '../../../../hooks/useCapability';
 import { formatCurrency } from '../../../../utils/formatters';
 import { customerOptionLabel } from '../../../../models/partyCodeModel';
+import { currencyPrefix } from '../../../../utils/currency';
 
 /** What the customer has paid when the delivery is created. */
 type AdvanceMode = 'none' | 'full' | 'part';
@@ -63,7 +64,7 @@ const zoneByCity = (city: string): string => {
   return 'Zone D';
 };
 
-const money = (n: number) => `Rs ${Math.round(n).toLocaleString('en-PK')}`;
+const money = (n: number) => `${currencyPrefix()}${Math.round(n).toLocaleString('en-US')}`;
 
 const PRIORITIES: Array<{ value: 'high' | 'medium' | 'low'; label: string; color: string }> = [
   { value: 'high', label: 'High', color: colors.danger },

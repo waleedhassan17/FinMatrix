@@ -52,7 +52,7 @@ type LineDraft = VendorCreditLineDraft;
 const blankLine = (): LineDraft => ({
   itemId: '', accountId: '', quantity: '', description: '', amount: '0', taxRate: '0',
 });
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 const VendorCreditFormScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();

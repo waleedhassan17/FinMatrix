@@ -54,6 +54,7 @@ import { customerToFormData, formDataToCustomerPayload } from '../../../serializ
 import { getNextCustomerCodeAPI } from '../../../networks/sales/customerNetwork';
 import { isPartyCodeError } from '../../../models/partyCodeModel';
 import type { MoreStackParamList } from '../../../navigators/stacks/MoreStack';
+import { currencyLabel } from '../../../utils/currency';
 
 // Design-system tokens (see src/theme/theme.ts).
 const { colors, radius, shadows, spacing, typography } = THEME;
@@ -265,7 +266,7 @@ const CustomerFormScreen: React.FC = () => {
               label="Phone"
               value={form.phone}
               onChangeText={v => updateField('phone', v)}
-              placeholder="+92-300-1234567"
+              placeholder="Include the country code"
               keyboardType="phone-pad"
               error={form.errors.phone}
             />
@@ -279,10 +280,10 @@ const CustomerFormScreen: React.FC = () => {
               placeholder="Primary contact name"
             />
             <CustomInput
-              label="Tax ID (NTN)"
+              label="Tax ID"
               value={form.taxId}
               onChangeText={v => updateField('taxId', v)}
-              placeholder="NTN-XXXXXXX-X"
+              placeholder="Tax registration number"
             />
           </View>
 
@@ -304,10 +305,10 @@ const CustomerFormScreen: React.FC = () => {
               error={form.errors.billingCity}
             />
             <CustomInput
-              label="State / Province"
+              label="State / province / region"
               value={form.billingState}
               onChangeText={v => updateField('billingState', v)}
-              placeholder="Province"
+              placeholder="State or region"
             />
             <View style={styles.rowFields}>
               <View style={{ flex: 1, marginRight: spacing.xs }}>
@@ -360,10 +361,10 @@ const CustomerFormScreen: React.FC = () => {
                   error={form.errors.shippingCity}
                 />
                 <CustomInput
-                  label="State / Province"
+                  label="State / province / region"
                   value={form.shippingState}
                   onChangeText={v => updateField('shippingState', v)}
-                  placeholder="Province"
+                  placeholder="State or region"
                 />
                 <View style={styles.rowFields}>
                   <View style={{ flex: 1, marginRight: spacing.xs }}>
@@ -392,7 +393,7 @@ const CustomerFormScreen: React.FC = () => {
           <Text style={styles.sectionTitle}>Credit & Terms</Text>
           <View style={styles.sectionCard}>
             <CustomInput
-              label="Credit Limit (Rs) — 0 means no limit"
+              label={`Credit Limit (${currencyLabel()}) — 0 means no limit`}
               value={form.creditLimit}
               onChangeText={v => updateField('creditLimit', v)}
               placeholder="0.00"

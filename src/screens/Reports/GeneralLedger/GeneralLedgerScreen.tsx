@@ -69,7 +69,7 @@ interface TableGroup {
   opening?: number;
   closing: number;
 }
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 // The posting date is the accounting date; the time comes from when the entry
 // was recorded, which is what an audit trail needs.

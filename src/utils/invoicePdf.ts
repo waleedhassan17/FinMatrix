@@ -28,6 +28,8 @@ export interface CompanyInfo {
   email?: string;
   phone?: string;
   taxId?: string;
+  /** What the company's country calls its tax number: NTN, TRN, VAT number… */
+  taxIdLabel?: string;
   website?: string;
 }
 
@@ -93,9 +95,9 @@ export function buildInvoiceHtml({
         <tr class="${idx % 2 === 0 ? 'row-even' : ''}">
           ${withPhotos ? photoCellHtml(photos, l.itemId) : ''}<td class="desc">${esc(l.description || l.itemName)}</td>
           <td class="right">${esc(l.quantity)}</td>
-          <td class="right">${esc(formatCurrency(l.unitPrice, 'Rs '))}</td>
+          <td class="right">${esc(formatCurrency(l.unitPrice))}</td>
           <td class="right">${esc(l.taxRate)}%</td>
-          <td class="right strong">${esc(formatCurrency(l.amount, 'Rs '))}</td>
+          <td class="right strong">${esc(formatCurrency(l.amount))}</td>
         </tr>`,
     )
     .join('');
@@ -131,7 +133,7 @@ export function buildInvoiceHtml({
               ? `Discount (${esc(invoice.discountValue)}%)`
               : 'Discount (Fixed)'
           }</td>
-          <td class="right success">− ${esc(formatCurrency(invoice.discountAmount, 'Rs '))}</td>
+          <td class="right success">− ${esc(formatCurrency(invoice.discountAmount))}</td>
         </tr>`
       : '';
 
@@ -368,7 +370,7 @@ export function buildInvoiceHtml({
       <div class="meta-block">
         <div class="meta-label">Balance Due</div>
         <div class="meta-value ${balance > 0 ? 'danger' : 'success'}">
-          ${esc(formatCurrency(balance, 'Rs '))}
+          ${esc(formatCurrency(balance))}
         </div>
       </div>
     </div>
@@ -401,29 +403,29 @@ export function buildInvoiceHtml({
         <tbody>
           <tr>
             <td>Subtotal</td>
-            <td class="right">${esc(formatCurrency(invoice.subtotal, 'Rs '))}</td>
+            <td class="right">${esc(formatCurrency(invoice.subtotal))}</td>
           </tr>
           ${discountRow}
           <tr>
             <td>Tax</td>
-            <td class="right">${esc(formatCurrency(invoice.taxAmount, 'Rs '))}</td>
+            <td class="right">${esc(formatCurrency(invoice.taxAmount))}</td>
           </tr>
           <tr class="grand">
             <td>Grand Total</td>
-            <td class="right">${esc(formatCurrency(invoice.total, 'Rs '))}</td>
+            <td class="right">${esc(formatCurrency(invoice.total))}</td>
           </tr>
           ${
             invoice.amountPaid > 0
               ? `<tr>
                   <td>Amount Paid</td>
-                  <td class="right success">${esc(formatCurrency(invoice.amountPaid, 'Rs '))}</td>
+                  <td class="right success">${esc(formatCurrency(invoice.amountPaid))}</td>
                 </tr>`
               : ''
           }
           <tr class="due">
             <td>Balance Due</td>
             <td class="right ${balance > 0 ? 'danger' : 'success'}">
-              ${esc(formatCurrency(balance, 'Rs '))}
+              ${esc(formatCurrency(balance))}
             </td>
           </tr>
         </tbody>

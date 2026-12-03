@@ -33,6 +33,7 @@ import LineItemRow from '../../components/shared/LineItemRow';
 import { ReportContainer, ReportHeader, Card, SectionCard, DateField } from '../../components/reports/ReportUI';
 import type { TransactionsStackParamList } from '../../navigators/stacks/TransactionsStack';
 import { customerOptionLabel } from '../../models/partyCodeModel';
+import { currencyLabel } from '../../utils/currency';
 
 type Nav = NativeStackNavigationProp<TransactionsStackParamList>;
 type Rt = RouteProp<TransactionsStackParamList, 'EstimateForm'>;
@@ -41,7 +42,7 @@ interface LineDraft { itemId: string; lineKind: SalesLineKind | ''; description:
 // Blank rather than '1' / '0' — see the note in SalesOrderFormScreen; the
 // same defaults were prefilling this form's Qty and Rate as if entered.
 const blankLine = (): LineDraft => ({ itemId: '', lineKind: '', description: '', quantity: '', unitPrice: '', taxRate: '0' });
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 // Local calendar date: toISOString() is UTC and reads yesterday in PKT before 05:00.
 const today = () => toIsoDate(new Date());
 
@@ -246,7 +247,7 @@ const EstimateFormScreen: React.FC = () => {
 
         <Card>
           <CustomDropdown label="Discount Type"
-            options={[{ label: 'None', value: 'none' }, { label: 'Percent (%)', value: 'percent' }, { label: 'Amount (Rs)', value: 'amount' }]}
+            options={[{ label: 'None', value: 'none' }, { label: 'Percent (%)', value: 'percent' }, { label: `Amount (${currencyLabel()})`, value: 'amount' }]}
             value={discountType} onChange={v => setDiscountType(v as any)} />
           {discountType !== 'none' && <CustomInput label="Discount Value" value={discountValue} onChangeText={setDiscountValue} keyboardType="numeric" />}
           <CustomInput label="Notes" value={notes} onChangeText={setNotes} placeholder="Optional notes" />

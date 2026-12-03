@@ -180,7 +180,7 @@ const POListScreen: React.FC = () => {
           metaLeft={`Ordered: ${formatPODate(item.orderDate)}`}
           metaRight={`Expected: ${formatPODate(item.expectedDate)}`}
           primaryLabel="Total"
-          primaryValue={formatCurrency(item.total, 'Rs ')}
+          primaryValue={formatCurrency(item.total)}
           secondaryLabel="Received"
           secondaryValue={`${totalReceived} / ${totalQty}`}
           secondaryColor={receivedColor}
@@ -278,7 +278,7 @@ const POListScreen: React.FC = () => {
             items={[
               {
                 label: 'Value still on order',
-                value: formatCurrency(onOrder, 'Rs '),
+                value: formatCurrency(onOrder),
                 caption:
                   awaitingCount > 0
                     ? `${awaitingCount} order${awaitingCount === 1 ? '' : 's'} awaiting receipt`

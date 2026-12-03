@@ -35,6 +35,7 @@ import LineItemRow from '../../components/shared/LineItemRow';
 import { ReportContainer, ReportHeader, Card, SectionCard, DateField } from '../../components/reports/ReportUI';
 import type { TransactionsStackParamList } from '../../navigators/stacks/TransactionsStack';
 import { customerOptionLabel } from '../../models/partyCodeModel';
+import { currencyLabel } from '../../utils/currency';
 
 type Nav = NativeStackNavigationProp<TransactionsStackParamList>;
 type Rt = RouteProp<TransactionsStackParamList, 'SalesOrderForm'>;
@@ -46,7 +47,7 @@ interface LineDraft { itemId: string; lineKind: SalesLineKind | ''; description:
 // below refuses a line that still has no quantity or rate. Matches the invoice
 // and purchase-order forms, which already do this.
 const blankLine = (): LineDraft => ({ itemId: '', lineKind: '', description: '', quantity: '', unitPrice: '', taxRate: '0' });
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 // Local calendar date: toISOString() is UTC and reads yesterday in PKT before 05:00.
 const today = () => toIsoDate(new Date());
 
@@ -186,7 +187,7 @@ const SalesOrderFormScreen: React.FC = () => {
           Toast.show({
             type: 'info',
             text1: 'Over the credit limit',
-            text2: `Customer would owe ${formatCurrency(parseFloat(check.exposure) || 0, 'Rs ')} against a limit of ${formatCurrency(parseFloat(check.limit) || 0, 'Rs ')}. Take an advance before shipping.`,
+            text2: `Customer would owe ${formatCurrency(parseFloat(check.exposure) || 0)} against a limit of ${formatCurrency(parseFloat(check.limit) || 0)}. Take an advance before shipping.`,
           });
         }
         navigation.goBack();
@@ -277,7 +278,7 @@ const SalesOrderFormScreen: React.FC = () => {
 
         <Card>
           <CustomDropdown label="Discount Type"
-            options={[{ label: 'None', value: 'none' }, { label: 'Percent (%)', value: 'percent' }, { label: 'Amount (Rs)', value: 'amount' }]}
+            options={[{ label: 'None', value: 'none' }, { label: 'Percent (%)', value: 'percent' }, { label: `Amount (${currencyLabel()})`, value: 'amount' }]}
             value={discountType} onChange={v => setDiscountType(v as any)} />
           {discountType !== 'none' && <CustomInput label="Discount Value" value={discountValue} onChangeText={setDiscountValue} keyboardType="numeric" />}
           <CustomInput label="Notes" value={notes} onChangeText={setNotes} placeholder="Optional notes" />

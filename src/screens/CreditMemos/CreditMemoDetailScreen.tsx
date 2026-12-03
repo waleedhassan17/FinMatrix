@@ -32,7 +32,7 @@ import { moneyAccountLabel } from '../../models/moneyAccountModel';
 
 type Nav = NativeStackNavigationProp<TransactionsStackParamList>;
 type Rt = RouteProp<TransactionsStackParamList, 'CreditMemoDetail'>;
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 const CreditMemoDetailScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();

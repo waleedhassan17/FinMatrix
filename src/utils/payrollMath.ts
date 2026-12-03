@@ -1,3 +1,4 @@
+import { currencyPrefix } from './currency';
 // ═══════════════════════════════════════════════════════
 // FinMatrix — Payroll arithmetic
 // ═══════════════════════════════════════════════════════
@@ -53,7 +54,7 @@ export const validateEmployeePay = (
   if (!MONEY.test(ded)) return 'The deduction must be an amount of 0 or more.';
   const gross = periodGross(e);
   if (parseFloat(ded) > gross) {
-    return `The deduction is more than one period’s gross pay (Rs ${gross.toFixed(2)}${
+    return `The deduction is more than one period’s gross pay (${currencyPrefix()}${gross.toFixed(2)}${
       e.payType === 'hourly' ? ` at ${DEFAULT_HOURS} hours` : ''
     }).`;
   }

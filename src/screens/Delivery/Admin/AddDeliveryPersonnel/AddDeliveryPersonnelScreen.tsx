@@ -189,7 +189,7 @@ const AddDeliveryPersonnelScreen: React.FC<Props> = ({ navigation }) => {
         error={errors.email}
       />
       <Text style={styles.usernameHint}>Contact only. Riders sign in with the username above, never an email.</Text>
-      <CustomInput label="Phone *" value={phone} onChangeText={t => { setPhone(t); if (errors.phone) setErrors(p => ({ ...p, phone: '' })); }} placeholder="+92-3XX-XXXXXXX" keyboardType="phone-pad" error={errors.phone} />
+      <CustomInput label="Phone *" value={phone} onChangeText={t => { setPhone(t); if (errors.phone) setErrors(p => ({ ...p, phone: '' })); }} placeholder="Include the country code" keyboardType="phone-pad" error={errors.phone} />
 
       <CustomInput
         label="Login Password *"

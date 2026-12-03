@@ -36,6 +36,7 @@ import {
 } from '../../../models/accountTransactionModel';
 import type { AccountType } from '../../../types';
 import type { MoreStackParamList } from '../../../navigators/stacks/MoreStack';
+import { currencyPrefix } from '../../../utils/currency';
 
 // Design-system tokens (see src/theme/theme.ts).
 const { colors, radius, shadows, spacing, typography } = THEME;
@@ -66,7 +67,7 @@ const formatBalance = (balance: number): string => {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return balance < 0 ? `-Rs ${formatted}` : `Rs ${formatted}`;
+  return balance < 0 ? `-${currencyPrefix()}${formatted}` : `${currencyPrefix()}${formatted}`;
 };
 
 // ═══════════════════════════════════════════════════════

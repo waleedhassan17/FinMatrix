@@ -6,7 +6,7 @@ import { api, setTokens, setStoredCompanyId, clearTokens, getAccessToken, extrac
 import { clearIntentionalSignOut } from '../../utils/authEvents';
 import { userResponseSerializer } from '../../serializers/authSerializer';
 import { LAUNCH_ERRORS } from '../../config/launchStrings';
-import { normalizePkPhone } from '../../utils/phone';
+import { normalizePhone } from '../../utils/phone';
 
 // ─── Types ────────────────────────────────────────────
 
@@ -145,7 +145,7 @@ export const authLogin = async ({
       portal: 'admin',
     });
     const responseData = response.data?.data ?? response.data;
-    const { user: backendUser, tokens, companyId, companyStatus, companyType, features, subscription, pendingKind } = responseData;
+    const { user: backendUser, tokens, companyId, companyStatus, companyType, features, subscription, pendingKind, company } = responseData;
     // The platform console is a separate app now, but the server still admits
     // it through this portal (see the comment above) and hands back a real
     // token. Refuse here, BEFORE setTokens, so nothing is persisted and there
@@ -176,7 +176,7 @@ export const authLogin = async ({
     if (companyId) {
       await setStoredCompanyId(companyId);
     }
-    const user = mapUser(backendUser, companyStatus, { companyType, features, subscription, pendingKind });
+    const user = mapUser(backendUser, companyStatus, { companyType, features, subscription, pendingKind, homeCurrency: company?.homeCurrency });
     return { data: user };
   } catch (e: any) {
     // An AuthError raised in the try above is a decision this function already
@@ -245,7 +245,7 @@ export const authDeliveryLogin = async ({
       portal: signInInfo.portal,
     });
     const responseData = response.data?.data ?? response.data;
-    const { user: backendUser, tokens, companyId, companyStatus, companyType, features, subscription, pendingKind } =
+    const { user: backendUser, tokens, companyId, companyStatus, companyType, features, subscription, pendingKind, company } =
       responseData;
     if (!tokens?.accessToken) {
       throw new Error('Login succeeded but no token received. Please try again.');
@@ -259,7 +259,7 @@ export const authDeliveryLogin = async ({
     // Staff need companyStatus/companyType/features exactly as an owner does —
     // they mount a company navigator and their tier gates the same rows. The
     // rider path never used them, which is why they were dropped here.
-    const user = mapUser(backendUser, companyStatus, { companyType, features, subscription, pendingKind });
+    const user = mapUser(backendUser, companyStatus, { companyType, features, subscription, pendingKind, homeCurrency: company?.homeCurrency });
     return { data: user };
   } catch (e: any) {
     console.warn('[authDeliveryLogin] error:', e?.response?.status, e?.response?.data ?? e?.message);
@@ -284,17 +284,17 @@ export const authRegister = async ({
       // Canonical +92XXXXXXXXXX, or omitted entirely when blank — posting ''
       // would fail the server's optional-phone check (@IsOptional only skips
       // undefined/null).
-      phone: normalizePkPhone(registerInfo.phone),
+      phone: normalizePhone(registerInfo.phone),
       role: 'admin',
     });
-    const { user: backendUser, tokens, companyId, companyStatus, companyType, features, subscription, pendingKind } = response.data.data;
+    const { user: backendUser, tokens, companyId, companyStatus, companyType, features, subscription, pendingKind, company } = response.data.data;
     await setTokens(tokens.accessToken, tokens.refreshToken);
     // A new session starts: its 401s are real and must be handled.
     clearIntentionalSignOut();
     if (companyId) {
       await setStoredCompanyId(companyId);
     }
-    const user = mapUser(backendUser, companyStatus, { companyType, features, subscription, pendingKind });
+    const user = mapUser(backendUser, companyStatus, { companyType, features, subscription, pendingKind, homeCurrency: company?.homeCurrency });
     return { data: user };
   } catch (e: any) {
     throw new Error(extractErrorMessage(e));
@@ -306,8 +306,8 @@ export const authRegister = async ({
 export const authMe = async () => {
   try {
     const response = await api.get('/auth/me');
-    const { user: backendUser, companies, companyId, companyStatus, companyType, features, subscription, pendingKind } = response.data.data;
-    const user = mapUser(backendUser, companyStatus, { companyType, features, subscription, pendingKind });
+    const { user: backendUser, companies, companyId, companyStatus, companyType, features, subscription, pendingKind, company } = response.data.data;
+    const user = mapUser(backendUser, companyStatus, { companyType, features, subscription, pendingKind, homeCurrency: company?.homeCurrency });
     return { data: { user, companies, companyId } };
   } catch (e: any) {
     throw new Error(extractErrorMessage(e));
@@ -464,6 +464,10 @@ export interface CreateCompanyData {
   // accountingMethod removed: reports are accrual-basis only and the server
   // now sets the field itself. Nothing here ever sent it.
   homeCurrency?: string;
+  /** IANA time zone the business trades in. */
+  timezone?: string;
+  /** What the country calls the tax registration number (NTN, TRN, …). */
+  taxIdLabel?: string;
   logo?: string;
 }
 

@@ -25,7 +25,7 @@ const { typography } = THEME;
 
 type Nav = NativeStackNavigationProp<ReportsStackParamList>;
 type Rt = RouteProp<Record<string, { budgetId: string }>, string>;
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const BudgetDetailScreen: React.FC = () => {

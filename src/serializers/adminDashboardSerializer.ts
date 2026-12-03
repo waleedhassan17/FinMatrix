@@ -19,17 +19,18 @@ import type {
   DashboardAlert,
 } from '../models/dashboardModel';
 import type { AnalyticsDashboardData, TrendPoint } from '../models/analyticsDashboardModel';
+import { currencyPrefix } from '../utils/currency';
 
 // ── Currency: compact, sign-aware, finite-safe ────────
 const fmtCurrency = (n: number): string => {
-  if (!Number.isFinite(n)) return 'Rs 0';
+  if (!Number.isFinite(n)) return `${currencyPrefix()}0`;
   const sign = n < 0 ? '−' : '';
   const abs = Math.abs(n);
-  if (abs >= 1_000_000_000) return `${sign}Rs ${(abs / 1_000_000_000).toFixed(1)}B`;
-  if (abs >= 1_000_000) return `${sign}Rs ${(abs / 1_000_000).toFixed(1)}M`;
-  if (abs >= 10_000) return `${sign}Rs ${Math.round(abs / 1_000)}K`;
-  if (abs >= 1_000) return `${sign}Rs ${(abs / 1_000).toFixed(1)}K`;
-  return `${sign}Rs ${Math.round(abs).toLocaleString()}`;
+  if (abs >= 1_000_000_000) return `${sign}${currencyPrefix()}${(abs / 1_000_000_000).toFixed(1)}B`;
+  if (abs >= 1_000_000) return `${sign}${currencyPrefix()}${(abs / 1_000_000).toFixed(1)}M`;
+  if (abs >= 10_000) return `${sign}${currencyPrefix()}${Math.round(abs / 1_000)}K`;
+  if (abs >= 1_000) return `${sign}${currencyPrefix()}${(abs / 1_000).toFixed(1)}K`;
+  return `${sign}${currencyPrefix()}${Math.round(abs).toLocaleString()}`;
 };
 
 const formatDate = (dateStr: string): string => {

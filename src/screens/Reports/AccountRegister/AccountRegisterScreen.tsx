@@ -41,7 +41,7 @@ const { colors, radius, spacing, typography } = THEME;
 
 type RegisterRoute = RouteProp<ReportsStackParamList, 'AccountRegister'>;
 
-const rs = (n: number) => parenNegative(n, 'Rs ');
+const rs = (n: number) => parenNegative(n);
 
 const AccountRegisterScreen: React.FC = () => {
   const navigation = useNavigation();

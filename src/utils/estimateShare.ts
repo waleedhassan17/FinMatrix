@@ -47,7 +47,7 @@ export function buildEstimateMessage(
     '',
     `Please find attached estimate *${estimate.estimateNumber}* from ${company.name}.`,
     '',
-    `• Total: *${formatCurrency(estimate.total, 'Rs ')}*`,
+    `• Total: *${formatCurrency(estimate.total)}*`,
     `• Valid until: ${formatDate(estimate.expirationDate)}`,
     '',
     `Please review and let us know if you'd like to proceed. Reply to this message if you have any questions.`,

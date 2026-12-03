@@ -78,7 +78,7 @@ const InlineEntries: React.FC<Props> = ({ state, onRetry, onOpenSource, onOpenRe
               accessibilityRole={opens ? 'button' : undefined}
               accessibilityLabel={`${e.sourceLabel} ${e.documentNumber || e.reference}${
                 e.counterpartyName ? `, ${e.counterpartyName}` : ''
-              }, ${when}, ${parenNegative(e.amount, 'Rs ')}${opens ? '. Opens the record' : ''}`}
+              }, ${when}, ${parenNegative(e.amount)}${opens ? '. Opens the record' : ''}`}
             >
               <View style={styles.meta}>
                 {/* The DOCUMENT leads, not the journal entry: asked what is in
@@ -94,7 +94,7 @@ const InlineEntries: React.FC<Props> = ({ state, onRetry, onOpenSource, onOpenRe
                   {e.memo ? ` · ${e.memo}` : ''}
                 </Text>
               </View>
-              <Text style={styles.amount}>{parenNegative(e.amount, 'Rs ')}</Text>
+              <Text style={styles.amount}>{parenNegative(e.amount)}</Text>
               {opens ? <Feather name="chevron-right" size={14} color={colors.textDisabled} /> : null}
             </TouchableOpacity>
           );

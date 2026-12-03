@@ -85,7 +85,7 @@ import { balanceSheetDoc } from './balanceSheetDoc';
 
 type ReportsNav = NativeStackNavigationProp<ReportsStackParamList>;
 
-const rs = (n: number) => parenNegative(n, 'Rs ');
+const rs = (n: number) => parenNegative(n);
 
 const MODES: { key: BalanceSheetMode; label: string }[] = [
   { key: 'balance', label: 'Balance' },

@@ -31,7 +31,7 @@ const { colors, typography } = THEME;
 
 type Nav = NativeStackNavigationProp<MoreStackParamList>;
 type Rt = RouteProp<Record<string, { payrollRunId: string }>, string>;
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 const STATUS_COLOR: Record<string, string> = { draft: THEME.colors.textSecondary, processed: ACCENT.blue, paid: ACCENT.green };
 
 const PayrollRunDetailScreen: React.FC = () => {

@@ -22,8 +22,9 @@ import React, { useCallback } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { THEME } from '../../utils/theme';
 import { AmountInput, FormDropdown, FormInput, IconButton } from '../form/FormUI';
-import { lakhCroreWords } from '../../utils/formatters';
+import { amountWords } from '../../utils/formatters';
 import { sanitizeAmount } from '../../models/journalDraftModel';
+import { currencyLabel } from '../../utils/currency';
 
 const { colors, spacing, radius, typography } = THEME;
 
@@ -89,7 +90,7 @@ const JournalLineRow: React.FC<JournalLineRowProps> = ({
 
   // Words for whichever side holds the amount — a missing or extra zero is
   // caught here, before the entry posts.
-  const words = lakhCroreWords(hasDebit ? debit : hasCredit ? credit : '');
+  const words = amountWords(hasDebit ? debit : hasCredit ? credit : '');
 
   return (
     <View style={styles.card}>
@@ -119,7 +120,7 @@ const JournalLineRow: React.FC<JournalLineRowProps> = ({
       <View style={styles.amounts}>
         <View style={styles.amount}>
           <AmountInput
-            label="Debit (Rs)"
+            label={`Debit (${currencyLabel()})`}
             value={debit}
             onChangeText={handleDebitChange}
             placeholder="0.00"
@@ -130,7 +131,7 @@ const JournalLineRow: React.FC<JournalLineRowProps> = ({
         </View>
         <View style={styles.amount}>
           <AmountInput
-            label="Credit (Rs)"
+            label={`Credit (${currencyLabel()})`}
             value={credit}
             onChangeText={handleCreditChange}
             placeholder="0.00"

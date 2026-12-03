@@ -59,7 +59,7 @@ import { cashFlowDoc } from './cashFlowDoc';
 
 type ReportsNav = NativeStackNavigationProp<ReportsStackParamList>;
 
-const rs = (n: number) => parenNegative(n, 'Rs ');
+const rs = (n: number) => parenNegative(n);
 
 const METHODS: { key: CashFlowMethod; label: string }[] = [
   { key: 'direct', label: 'Direct' },

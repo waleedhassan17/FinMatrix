@@ -85,7 +85,7 @@ import type { Kpi } from '../../../models/kpiModel';
 
 const { colors, spacing, typography } = THEME;
 
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 // Stable empty fallbacks. `?? []` mints a new array on every render, which
 // would make the memo below recompute each time precisely when there is
@@ -193,7 +193,7 @@ const PartyDetails: React.FC<{ row: ARAgingRow; partyType: 'customer' | 'vendor'
   const bits = [
     termsText(row.paymentTerms),
     row.lastPaymentDate
-      ? `last ${partyType === 'vendor' ? 'paid' : 'paid you'} ${row.lastPaymentAmount !== null && row.lastPaymentAmount !== undefined ? `${parenNegative(row.lastPaymentAmount, 'Rs ')} ` : ''}on ${shortDate(row.lastPaymentDate)}`
+      ? `last ${partyType === 'vendor' ? 'paid' : 'paid you'} ${row.lastPaymentAmount !== null && row.lastPaymentAmount !== undefined ? `${parenNegative(row.lastPaymentAmount)} ` : ''}on ${shortDate(row.lastPaymentDate)}`
       : row.lastPaymentDate === null
         ? 'no payment yet'
         : null,
@@ -210,13 +210,13 @@ const PartyDetails: React.FC<{ row: ARAgingRow; partyType: 'customer' | 'vendor'
         </View>
       ) : null}
       {hasLimit ? (
-        <View style={styles.limit} accessible accessibilityLabel={`Credit limit ${parenNegative(row.creditLimit!, 'Rs ')}${row.creditUsedPct !== null && row.creditUsedPct !== undefined ? `, ${pct1(row.creditUsedPct)} used` : ''}`}>
+        <View style={styles.limit} accessible accessibilityLabel={`Credit limit ${parenNegative(row.creditLimit!)}${row.creditUsedPct !== null && row.creditUsedPct !== undefined ? `, ${pct1(row.creditUsedPct)} used` : ''}`}>
           {row.creditUsedPct !== null && row.creditUsedPct !== undefined ? (
             <ProgressBar pct={row.creditUsedPct} color={row.overLimit ? colors.danger : row.creditUsedPct >= 80 ? colors.warning : colors.primary} />
           ) : null}
           <Text style={styles.limitText}>
             {row.creditUsedPct !== null && row.creditUsedPct !== undefined ? `${pct1(row.creditUsedPct)} of ` : 'Limit '}
-            {parenNegative(row.creditLimit!, 'Rs ')}
+            {parenNegative(row.creditLimit!)}
             {row.creditUsedPct !== null && row.creditUsedPct !== undefined ? ' limit' : ''}
           </Text>
         </View>

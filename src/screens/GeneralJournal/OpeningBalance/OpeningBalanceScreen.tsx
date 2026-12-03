@@ -62,8 +62,9 @@ import {
   STEPS,
   SUCCESS
 } from './openingBalanceContent';
+import { currencyLabel } from '../../../utils/currency';
 
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 /** Which side of the entry a row belongs to, in the user's language. */
 type Side = 'own' | 'owe';
@@ -583,7 +584,7 @@ const AmountInput: React.FC<{
         error && { borderColor: THEME.colors.danger },
       ]}
     >
-      <Text style={[s.currency, active && { color: tint }]}>Rs</Text>
+      <Text style={[s.currency, active && { color: tint }]}>{currencyLabel()}</Text>
       <TextInput
         style={s.amountInput}
         value={value}

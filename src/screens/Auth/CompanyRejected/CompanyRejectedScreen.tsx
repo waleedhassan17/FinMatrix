@@ -22,7 +22,6 @@ import {
   AuthLayout,
   AuthHeader,
   AuthFooterBar,
-  AuthIconTile,
   AuthNotice,
   StatusPill,
   AUTH,
@@ -112,7 +111,6 @@ const CompanyRejectedScreen: React.FC = () => {
     <AuthLayout
       header={
         <AuthHeader
-          pill={isInactive ? 'Deactivated' : 'Not Approved'}
           title={isInactive ? 'Account deactivated' : 'Registration not approved'}
           subtitle={
             isInactive
@@ -136,7 +134,7 @@ const CompanyRejectedScreen: React.FC = () => {
         ) : (
           <AuthFooterBar
             primary={{
-              label: fromLogin ? 'Back to Sign In' : 'Sign out',
+              label: fromLogin ? 'Back to sign in' : 'Sign out',
               onPress: handleSignOut,
             }}
           />
@@ -151,14 +149,7 @@ const CompanyRejectedScreen: React.FC = () => {
       ) : null}
 
       <View style={styles.head}>
-        <AuthIconTile
-          icon={isInactive ? 'slash' : 'alert-triangle'}
-          tone={isInactive ? 'error' : 'warning'}
-        />
-        <StatusPill
-          label={isInactive ? 'Deactivated' : 'Not approved'}
-          tone="error"
-        />
+        <StatusPill label={isInactive ? 'Deactivated' : 'Not approved'} tone="error" />
       </View>
 
       <Text style={styles.body}>
@@ -178,33 +169,25 @@ const CompanyRejectedScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: AUTH.space.lg,
-    marginBottom: AUTH.space.xl,
-  },
+  head: { marginBottom: AUTH.space.md },
   body: {
     ...THEME.typography.bodySm,
     fontFamily: AUTH.font,
     lineHeight: 22,
-    color: AUTH.ink[500],
+    color: AUTH.ink[700],
     marginBottom: AUTH.space.lg,
   },
   reason: {
-    backgroundColor: AUTH.surface,
-    borderRadius: AUTH.radius.lg,
-    borderWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: AUTH.line,
-    padding: AUTH.space.lg,
-    gap: AUTH.space.sm,
+    paddingVertical: AUTH.space.md,
+    gap: AUTH.space.xs,
   },
   reasonLabel: {
-    ...THEME.typography.overline,
+    ...THEME.typography.labelMd,
     fontFamily: AUTH.font,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-    color: AUTH.ink[400],
+    color: AUTH.ink[500],
   },
   reasonText: {
     ...THEME.typography.bodySm,

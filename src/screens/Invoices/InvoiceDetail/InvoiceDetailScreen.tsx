@@ -416,7 +416,7 @@ const InvoiceDetailScreen: React.FC = () => {
             <View style={{ flex: 1 }}>
               <Text style={styles.advanceBannerText}>
                 {invoice.customerName || customer?.name || 'This customer'} has{' '}
-                {formatCurrency(creditOnAccount, 'Rs ')} on account — advances and credit memos.
+                {formatCurrency(creditOnAccount)} on account — advances and credit memos.
               </Text>
               {/* Receive Payment with credit switched on and this invoice first
                   in line: advances and credit memos alike, and any new money
@@ -432,7 +432,7 @@ const InvoiceDetailScreen: React.FC = () => {
                 accessibilityRole="button"
               >
                 <Text style={styles.advanceBannerLink}>
-                  Use credit ({formatCurrency(creditOnAccount, 'Rs ')})
+                  Use credit ({formatCurrency(creditOnAccount)})
                 </Text>
               </TouchableOpacity>
             </View>
@@ -515,14 +515,14 @@ const InvoiceDetailScreen: React.FC = () => {
             <DocLineRow
               key={line.id}
               title={line.description || line.itemName}
-              amount={formatCurrency(line.amount, 'Rs ')}
-              details={[`${formatQty(line.quantity)} × ${formatCurrency(line.unitPrice, 'Rs ')} · ${line.taxRate}% tax`]}
+              amount={formatCurrency(line.amount)}
+              details={[`${formatQty(line.quantity)} × ${formatCurrency(line.unitPrice)} · ${line.taxRate}% tax`]}
             />
           ))}
 
           {/* ── Totals ────────────────────────────── */}
           <View style={styles.totalsBlock}>
-            <TotalsRow label="Subtotal" value={formatCurrency(invoice.subtotal, 'Rs ')} />
+            <TotalsRow label="Subtotal" value={formatCurrency(invoice.subtotal)} />
             {invoice.discountAmount > 0 && (
               <TotalsRow
                 label={
@@ -530,19 +530,19 @@ const InvoiceDetailScreen: React.FC = () => {
                     ? `Discount (${invoice.discountValue}%)`
                     : 'Discount (Fixed)'
                 }
-                value={`− ${formatCurrency(invoice.discountAmount, 'Rs ')}`}
+                value={`− ${formatCurrency(invoice.discountAmount)}`}
                 valueColor={colors.success}
               />
             )}
-            <TotalsRow label="Tax" value={formatCurrency(invoice.taxAmount, 'Rs ')} />
+            <TotalsRow label="Tax" value={formatCurrency(invoice.taxAmount)} />
 
             <View style={styles.grandTotalDivider} />
-            <TotalsRow label="Grand Total" value={formatCurrency(invoice.total, 'Rs ')} bold />
-            <TotalsRow label="Amount Paid" value={formatCurrency(invoice.amountPaid, 'Rs ')} valueColor={colors.success} />
+            <TotalsRow label="Grand Total" value={formatCurrency(invoice.total)} bold />
+            <TotalsRow label="Amount Paid" value={formatCurrency(invoice.amountPaid)} valueColor={colors.success} />
             <View style={styles.grandTotalDivider} />
             <TotalsRow
               label="Balance Due"
-              value={formatCurrency(balance, 'Rs ')}
+              value={formatCurrency(balance)}
               bold
               valueColor={balance > 0 ? colors.danger : colors.success}
             />
@@ -576,7 +576,7 @@ const InvoiceDetailScreen: React.FC = () => {
                   <Text style={styles.paymentDate}>{formatDate(pmt.date)}</Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={styles.paymentAmount}>{formatCurrency(pmt.amount, 'Rs ')}</Text>
+                  <Text style={styles.paymentAmount}>{formatCurrency(pmt.amount)}</Text>
                   <View style={styles.methodBadge}>
                     <Text style={styles.methodBadgeText}>{METHOD_LABEL[pmt.method] ?? pmt.method}</Text>
                   </View>
@@ -589,10 +589,10 @@ const InvoiceDetailScreen: React.FC = () => {
                 .filter(a => a.invoiceId === invoice.id)
                 .map(a => (
                   <Text key={a.invoiceId} style={styles.paymentRef}>
-                    Applied {formatCurrency(a.amount, 'Rs ')}
+                    Applied {formatCurrency(a.amount)}
                     {a.invoiceBalance != null
                       ? a.invoiceBalance > 0.005
-                        ? ` · ${formatCurrency(a.invoiceBalance, 'Rs ')} still owing`
+                        ? ` · ${formatCurrency(a.invoiceBalance)} still owing`
                         : ' · invoice settled'
                       : ''}
                   </Text>

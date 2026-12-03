@@ -48,7 +48,7 @@ import {
 
 type ReportsNav = NativeStackNavigationProp<ReportsStackParamList>;
 
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 /**
  * `PnlLine` and `PnlDetail` moved to profitLossModel when the drill-down

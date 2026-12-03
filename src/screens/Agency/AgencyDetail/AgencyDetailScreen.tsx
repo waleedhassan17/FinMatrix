@@ -37,6 +37,7 @@ import { AGENCY_TYPE_COLORS } from '../../../models/agencyModel';
 import type { MoreStackParamList } from '../../../navigators/stacks/MoreStack';
 import { getAgencyItemsAPI, addAgencyItemAPI } from '../../../networks/inventory/agencyNetwork';
 import { formatCurrency } from '../../../utils/formatters';
+import { currencyLabel } from '../../../utils/currency';
 
 // Design-system tokens (see src/theme/theme.ts).
 const { colors, radius, shadows, spacing, typography } = THEME;
@@ -174,7 +175,7 @@ const InventoryTab: React.FC<{ agencyId: string; agencyName: string }> = ({ agen
         <View style={styles.invSummaryDivider} />
         <View style={styles.invSummaryItem}>
           <Text style={styles.invSummaryVal}>
-            {formatCurrency(totalValue, 'Rs ')}
+            {formatCurrency(totalValue)}
           </Text>
           <Text style={styles.invSummaryLabel}>Total Value</Text>
         </View>
@@ -206,7 +207,7 @@ const InventoryTab: React.FC<{ agencyId: string; agencyName: string }> = ({ agen
                   <Text style={[styles.invQtyText, { color: qtyColor(qty) }]}>{qty}</Text>
                 </View>
                 <Text style={styles.invItemValue}>
-                  {formatCurrency(qty * cost, 'Rs ')}
+                  {formatCurrency(qty * cost)}
                 </Text>
               </View>
             </View>
@@ -258,11 +259,11 @@ const InventoryTab: React.FC<{ agencyId: string; agencyName: string }> = ({ agen
                       onChangeText={v => setAddForm(f => ({ ...f, quantityOnHand: v }))} keyboardType="numeric" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <AddField label="Unit Cost (Rs)" value={addForm.unitCost} placeholder="0"
+                    <AddField label={`Unit Cost (${currencyLabel()})`} value={addForm.unitCost} placeholder="0"
                       onChangeText={v => setAddForm(f => ({ ...f, unitCost: v }))} keyboardType="numeric" />
                   </View>
                 </View>
-                <AddField label="Selling Price (Rs)" value={addForm.sellingPrice} placeholder="0"
+                <AddField label={`Selling Price (${currencyLabel()})`} value={addForm.sellingPrice} placeholder="0"
                   onChangeText={v => setAddForm(f => ({ ...f, sellingPrice: v }))} keyboardType="numeric" />
               </ScrollView>
               <View style={styles.modalFooter}>
@@ -338,7 +339,7 @@ const AnalyticsTab: React.FC<{ agencyId: string }> = ({ agencyId }) => {
       </View>
       <View style={styles.analyticsTotalCard}>
         <Text style={styles.analyticsTotalLabel}>Total Inventory Value</Text>
-        <Text style={styles.analyticsTotalVal}>{formatCurrency(totalValue, 'Rs ')}</Text>
+        <Text style={styles.analyticsTotalVal}>{formatCurrency(totalValue)}</Text>
       </View>
 
       {items.length > 0 && (
@@ -360,7 +361,7 @@ const AnalyticsTab: React.FC<{ agencyId: string }> = ({ agencyId }) => {
                   <View style={styles.analyticsBarTrack}>
                     <View style={[styles.analyticsBarFill, { width: `${Math.min(pct, 100)}%` }]} />
                   </View>
-                  <Text style={styles.analyticsBarVal}>{formatCurrency(val, 'Rs ')}</Text>
+                  <Text style={styles.analyticsBarVal}>{formatCurrency(val)}</Text>
                 </View>
               );
             })}

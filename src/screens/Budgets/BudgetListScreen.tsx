@@ -14,7 +14,7 @@ import { ReportContainer, ReportHeader, HeaderAction, Badge, EmptyBlock, Loading
 const { typography } = THEME;
 
 type Nav = NativeStackNavigationProp<ReportsStackParamList>;
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 const STATUS_COLOR: Record<string, string> = { draft: THEME.colors.textSecondary, active: ACCENT.green, archived: ACCENT.amber };
 
 const BudgetListScreen: React.FC = () => {

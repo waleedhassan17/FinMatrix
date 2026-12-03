@@ -245,7 +245,7 @@ const VendorDetailScreen: React.FC = () => {
           <View style={styles.topCardRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.topCardLabel}>Outstanding Balance</Text>
-              <Text style={styles.topCardBalance}>{formatCurrency(vendor.balance, 'Rs ')}</Text>
+              <Text style={styles.topCardBalance}>{formatCurrency(vendor.balance)}</Text>
             </View>
           </View>
 
@@ -468,7 +468,7 @@ const BillsTab: React.FC<{
               <Text style={styles.listCardSub}>{formatDate(bill.date)}</Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
-              <Text style={styles.listCardAmount}>{formatCurrency(bill.amount, 'Rs ')}</Text>
+              <Text style={styles.listCardAmount}>{formatCurrency(bill.amount)}</Text>
               <View style={[styles.miniStatusBadge, { backgroundColor: (BILL_STATUS_COLORS[bill.status] ?? colors.textTertiary) + '18' }]}>
                 <Text style={[styles.miniStatusText, { color: BILL_STATUS_COLORS[bill.status] ?? colors.textTertiary }]}>
                   {BILL_STATUS_LABELS[bill.status] ?? bill.status}
@@ -478,7 +478,7 @@ const BillsTab: React.FC<{
           </View>
           <Text style={styles.listCardDetail}>
             {bill.dueDate ? `Due: ${formatDate(bill.dueDate)}` : ''}
-            {bill.balance > 0 ? `  ·  Balance: ${formatCurrency(bill.balance, 'Rs ')}` : ''}
+            {bill.balance > 0 ? `  ·  Balance: ${formatCurrency(bill.balance)}` : ''}
           </Text>
         </TouchableOpacity>
       ))}
@@ -511,7 +511,7 @@ const PaymentsTab: React.FC<{
               <Text style={styles.listCardSub}>{formatDate(pay.date)}</Text>
             </View>
             <Text style={[styles.listCardAmount, { color: colors.success }]}>
-              {formatCurrency(pay.amount, 'Rs ')}
+              {formatCurrency(pay.amount)}
             </Text>
           </View>
           <Text style={styles.listCardDetail}>Method: {pay.method}</Text>

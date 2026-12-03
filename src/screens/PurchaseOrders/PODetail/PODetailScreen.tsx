@@ -326,7 +326,7 @@ const PODetailScreen: React.FC = () => {
 
     Alert.alert(
       'Convert to Bill',
-      `Bill ${vendorName} ${formatCurrency(unbilled, 'Rs ')} (incl. tax) for goods received on ${po.poNumber} and not yet billed.\n\n` +
+      `Bill ${vendorName} ${formatCurrency(unbilled)} (incl. tax) for goods received on ${po.poNumber} and not yet billed.\n\n` +
         "Dated today, due by the vendor's payment terms.\n\n" +
         'This clears Goods Received Not Invoiced and raises Accounts Payable.',
       [
@@ -503,10 +503,10 @@ const PODetailScreen: React.FC = () => {
                 <DocLineRow
                   key={line.id}
                   title={nameForLine(line)}
-                  amount={formatCurrency(line.amount, 'Rs ')}
+                  amount={formatCurrency(line.amount)}
                   details={[
                     line.description && line.description !== nameForLine(line) ? line.description : null,
-                    `${formatQty(line.quantity)} × ${formatCurrency(line.unitPrice, 'Rs ')}${line.taxRate > 0 ? ` · + ${line.taxRate}% tax` : ''}`,
+                    `${formatQty(line.quantity)} × ${formatCurrency(line.unitPrice)}${line.taxRate > 0 ? ` · + ${line.taxRate}% tax` : ''}`,
                   ]}
                   footer={
                     !isRequisition ? (
@@ -528,20 +528,20 @@ const PODetailScreen: React.FC = () => {
 
           {/* ── Totals ──────────────────────────── */}
           <View style={styles.totalsBlock}>
-            <TotalsRow label="Subtotal" value={formatCurrency(po.subtotal, 'Rs ')} />
+            <TotalsRow label="Subtotal" value={formatCurrency(po.subtotal)} />
             {po.taxAmount > 0 && (
-              <TotalsRow label="Tax" value={formatCurrency(po.taxAmount, 'Rs ')} />
+              <TotalsRow label="Tax" value={formatCurrency(po.taxAmount)} />
             )}
             <View style={styles.grandTotalDivider} />
-            <TotalsRow label="Total" value={formatCurrency(po.total, 'Rs ')} bold />
+            <TotalsRow label="Total" value={formatCurrency(po.total)} bold />
             {!isRequisition && (po.receivedValueGross > 0 || isBilled) && (
               <>
-                <TotalsRow label="Received (incl. tax)" value={formatCurrency(po.receivedValueGross, 'Rs ')} />
-                <TotalsRow label="Billed (incl. tax)" value={formatCurrency(po.billedValueGross, 'Rs ')} />
+                <TotalsRow label="Received (incl. tax)" value={formatCurrency(po.receivedValueGross)} />
+                <TotalsRow label="Billed (incl. tax)" value={formatCurrency(po.billedValueGross)} />
                 {po.unbilledValueGross > 0.005 && (
                   <TotalsRow
                     label="Received, not billed"
-                    value={formatCurrency(po.unbilledValueGross, 'Rs ')}
+                    value={formatCurrency(po.unbilledValueGross)}
                     valueColor={colors.warning}
                   />
                 )}
@@ -565,7 +565,7 @@ const PODetailScreen: React.FC = () => {
                     <Text style={styles.tdText}>{b.billNumber}</Text>
                     <Text style={styles.tdSub}>{formatPODate(b.billDate)} · {b.status}</Text>
                   </View>
-                  <Text style={[styles.tdText, styles.tdRight]}>{formatCurrency(b.total, 'Rs ')}</Text>
+                  <Text style={[styles.tdText, styles.tdRight]}>{formatCurrency(b.total)}</Text>
                   <Feather name="chevron-right" size={14} color={colors.textTertiary} />
                 </TouchableOpacity>
               ))}

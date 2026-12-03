@@ -81,14 +81,14 @@ export const BALANCE = {
 
 export const EXAMPLE = {
   title: 'See a filled-in example',
-  intro: 'A shop owner starting with Rs 150,000 of her own money:',
+  intro: 'A shop owner starting with 150,000 of her own money:',
   rows: [
     { label: 'Cash in hand', amount: 50_000, side: 'own' as const },
     { label: 'Money in the bank', amount: 100_000, side: 'own' as const },
     { label: 'Capital (her own money)', amount: 150_000, side: 'owe' as const },
   ],
   footnote:
-    'She owns Rs 150,000, and all of it came from her. Both sides match, so the entry is valid.',
+    'She owns 150,000, and all of it came from her. Both sides match, so the entry is valid.',
   cta: 'Fill this in for me',
   ctaHint: 'You can edit or clear it afterwards.',
 };
@@ -106,7 +106,7 @@ export const HELP = {
     },
     {
       q: 'What is Capital?',
-      a: 'Your own money in the business. If you started your shop with Rs 150,000 from your savings, your Capital is Rs 150,000.',
+      a: 'Your own money in the business. If you started your shop with 150,000 from your savings, your Capital is 150,000.',
     },
     {
       q: "I don't know my exact numbers.",

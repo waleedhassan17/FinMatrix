@@ -16,7 +16,7 @@ import { THEME } from '../../../theme';
 
 const { colors, radius, spacing, typography } = THEME;
 
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 const qty = (n: number) =>
   `${n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 4 })}`;
 

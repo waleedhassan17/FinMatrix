@@ -53,7 +53,7 @@ interface Props {
   emptyLabel?: string;
 }
 
-const rs = (n: number) => parenNegative(n, 'Rs ');
+const rs = (n: number) => parenNegative(n);
 
 const TrendChart: React.FC<Props> = ({
   points,

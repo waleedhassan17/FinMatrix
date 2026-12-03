@@ -97,7 +97,7 @@ const DonutChart: React.FC<Props> = ({
   centerLabel,
   labelHeader,
   valueHeader = 'Value',
-  format = (v: number) => parenNegative(v, 'Rs '),
+  format = (v: number) => parenNegative(v),
   formatCenter = compactMoney,
   countLabel,
   selectedKey = null,

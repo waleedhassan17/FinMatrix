@@ -271,22 +271,22 @@ const BillDetailScreen: React.FC = () => {
             <DocLineRow
               key={line.id}
               title={line.accountName}
-              amount={formatCurrency(line.amount, 'Rs ')}
+              amount={formatCurrency(line.amount)}
               details={[line.description, `${line.taxRate}% tax`]}
             />
           ))}
 
           {/* ── Totals ────────────────────────────── */}
           <View style={styles.totalsBlock}>
-            <TotalsRow label="Subtotal" value={formatCurrency(bill.subtotal, 'Rs ')} />
-            <TotalsRow label="Tax" value={formatCurrency(bill.taxAmount, 'Rs ')} />
+            <TotalsRow label="Subtotal" value={formatCurrency(bill.subtotal)} />
+            <TotalsRow label="Tax" value={formatCurrency(bill.taxAmount)} />
             <View style={styles.grandTotalDivider} />
-            <TotalsRow label="Grand Total" value={formatCurrency(bill.total, 'Rs ')} bold />
-            <TotalsRow label="Amount Paid" value={formatCurrency(bill.amountPaid, 'Rs ')} valueColor={colors.success} />
+            <TotalsRow label="Grand Total" value={formatCurrency(bill.total)} bold />
+            <TotalsRow label="Amount Paid" value={formatCurrency(bill.amountPaid)} valueColor={colors.success} />
             <View style={styles.grandTotalDivider} />
             <TotalsRow
               label="Balance Due"
-              value={formatCurrency(balance, 'Rs ')}
+              value={formatCurrency(balance)}
               bold
               valueColor={balance > 0 ? colors.danger : colors.success}
             />
@@ -316,7 +316,7 @@ const BillDetailScreen: React.FC = () => {
                   <Text style={styles.paymentDate}>{formatDate(pmt.date)}</Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={styles.paymentAmount}>{formatCurrency(pmt.amount, 'Rs ')}</Text>
+                  <Text style={styles.paymentAmount}>{formatCurrency(pmt.amount)}</Text>
                   <View style={styles.methodBadge}>
                     <Text style={styles.methodBadgeText}>{METHOD_LABEL[pmt.method] ?? pmt.method}</Text>
                   </View>

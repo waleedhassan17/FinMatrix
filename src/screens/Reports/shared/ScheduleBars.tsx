@@ -40,7 +40,7 @@ const ScheduleBars: React.FC<{ slots: AgingScheduleSlot[]; noun: string }> = ({ 
             key={s.key}
             style={styles.col}
             accessible
-            accessibilityLabel={`${s.label}: ${parenNegative(s.amount, 'Rs ')}, ${s.count} ${noun}${s.count === 1 ? '' : 's'}`}
+            accessibilityLabel={`${s.label}: ${parenNegative(s.amount)}, ${s.count} ${noun}${s.count === 1 ? '' : 's'}`}
           >
             <Text style={[styles.value, overdue && s.amount > 0 && styles.valueOverdue]} numberOfLines={1}>
               {s.amount === 0 ? '—' : compactMoney(s.amount)}

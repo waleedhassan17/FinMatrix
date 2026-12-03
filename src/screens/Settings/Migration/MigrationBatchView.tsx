@@ -40,6 +40,7 @@ import {
   type MigrationStatus,
 } from '../../../models/migrationModel';
 import { migrationErrorMessage } from '../../../utils/migrationErrors';
+import { currencyPrefix } from '../../../utils/currency';
 
 const { colors, spacing, radius, typography } = THEME;
 
@@ -73,7 +74,7 @@ export function migrationStatusColor(s: MigrationStatus): string {
 const day = (iso: string | null) => (iso ? dayjs(iso).format('DD MMM YYYY') : '');
 const money = (s: string) => {
   const n = Number(s);
-  return Number.isFinite(n) ? `Rs ${n.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : s;
+  return Number.isFinite(n) ? `${currencyPrefix()}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : s;
 };
 
 export interface MigrationBatchViewProps {

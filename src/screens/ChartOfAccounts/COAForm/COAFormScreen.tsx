@@ -57,6 +57,7 @@ import { describeAccountKind, suggestedMoneyKind, type MoneyKind } from '../../.
 import { getAccountByIdAPI } from '../../../networks/accounting/coaNetwork';
 import type { AccountType } from '../../../types';
 import type { MoreStackParamList } from '../../../navigators/stacks/MoreStack';
+import { currencyLabel } from '../../../utils/currency';
 
 // Design-system tokens (see src/theme/theme.ts).
 const { colors, radius, spacing, typography } = THEME;
@@ -382,7 +383,7 @@ const COAFormScreen: React.FC = () => {
               placeholder="0.00"
               keyboardType="numeric"
               error={errors.openingBalance}
-              leftIcon={<Text style={styles.dollarSign}>Rs</Text>}
+              leftIcon={<Text style={styles.dollarSign}>{currencyLabel()}</Text>}
             />
           )}
 

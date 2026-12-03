@@ -66,7 +66,7 @@ import CustomDropdown from '../../../Custom-Components/CustomDropdown';
 import { ActionBar, FormSectionHeader } from '../../../components/form/FormUI';
 import { AllocationHeader, AllocationNote, AllocationRow } from '../../../components/transactions/AllocationRow';
 import { DateField, ReportHeader, HEADER_NAVY, LoadingBlock } from '../../../components/reports/ReportUI';
-import { formatCurrency, formatDate, lakhCroreWords } from '../../../utils/formatters';
+import { formatCurrency, formatDate, amountWords } from '../../../utils/formatters';
 import type { PaymentMethod } from '../../../types';
 import type { TransactionsStackParamList } from '../../../navigators/stacks/TransactionsStack';
 import { creditAvailable, isCreditOverUsed } from '../../../models/creditSpreadModel';
@@ -75,6 +75,7 @@ import { useCapability } from '../../../hooks/useCapability';
 import MoneyAccountDropdown from '../../../components/shared/MoneyAccountDropdown';
 import { isMoneyAccount } from '../../../models/moneyAccountModel';
 import { vendorOptionLabel } from '../../../models/partyCodeModel';
+import { currencyLabel } from '../../../utils/currency';
 
 // Design-system tokens (see src/theme/theme.ts).
 const { colors, radius, shadows, spacing, typography } = THEME;
@@ -217,7 +218,7 @@ const PayBillsScreen: React.FC = () => {
     // A vendor has no advance account: a typed payment cannot be more than the
     // ticked bills owe after credit.
     if (form.payAmount.trim() && (parseFloat(form.payAmount) || 0) > maxCashOf(form) + 0.004) {
-      errs.payAmount = `More than the ticked bills owe after credit (${formatCurrency(maxCashOf(form), 'Rs ')}).`;
+      errs.payAmount = `More than the ticked bills owe after credit (${formatCurrency(maxCashOf(form))}).`;
     }
     // The total IS the sum of the rows, so there is no separate amount to
     // validate and no way to overpay.
@@ -423,8 +424,8 @@ const PayBillsScreen: React.FC = () => {
             {/* A warning, not a block: a bank overdraft is a real thing. */}
             {!!overdraw && (
               <Text style={styles.overdrawNote}>
-                This pays {formatCurrency(totalAllocated, 'Rs ')} from {overdraw.name}, which holds{' '}
-                {formatCurrency(overdraw.balance, 'Rs ')}. It will go {formatCurrency(overdraw.shortfall, 'Rs ')} overdrawn.
+                This pays {formatCurrency(totalAllocated)} from {overdraw.name}, which holds{' '}
+                {formatCurrency(overdraw.balance)}. It will go {formatCurrency(overdraw.shortfall)} overdrawn.
               </Text>
             )}
             <CustomInput
@@ -484,7 +485,7 @@ const PayBillsScreen: React.FC = () => {
               {/* Optional: one sum, spread over the ticked bills oldest first. */}
               <View style={styles.amountBlock}>
                 <CustomInput
-                  label="Amount to pay (Rs)"
+                  label={`Amount to pay (${currencyLabel()})`}
                   value={form.payAmount}
                   onChangeText={v => dispatch(setPayAmount(v))}
                   placeholder="Each ticked bill in full"
@@ -492,8 +493,8 @@ const PayBillsScreen: React.FC = () => {
                   error={form.errors.payAmount}
                 />
                 <Text style={styles.fieldHint}>
-                  {lakhCroreWords(form.payAmount)
-                    ? `= ${lakhCroreWords(form.payAmount)}`
+                  {amountWords(form.payAmount)
+                    ? `= ${amountWords(form.payAmount)}`
                     : 'Optional: type a sum and it is spread over the ticked bills, oldest first.'}
                 </Text>
                 {form.errors.allocations && (
@@ -510,15 +511,15 @@ const PayBillsScreen: React.FC = () => {
                   key={row.billId}
                   kind="Bill"
                   number={row.billNumber}
-                  balance={formatCurrency(row.balance, 'Rs ')}
-                  detail={`Due ${formatDate(row.dueDate)} · of ${formatCurrency(row.total, 'Rs ')}`}
+                  balance={formatCurrency(row.balance)}
+                  detail={`Due ${formatDate(row.dueDate)} · of ${formatCurrency(row.total)}`}
                   checked={row.checked}
                   onToggle={() => dispatch(toggleBillCheck(row.billId))}
                   // Editable per bill: what this bill is settled by, credit and cash
                   // together — this is what lets you settle a newer bill in full while
                   // paying an older one in part. Clamped to the balance in the reducer.
                   amount={{
-                    label: 'Settle (Rs)',
+                    label: `Settle (${currencyLabel()})`,
                     value: row.allocated > 0 ? String(row.allocated) : '',
                     onChangeText: v => dispatch(setBillAllocation({ billId: row.billId, value: v.replace(/[^0-9.]/g, '') })),
                     editable: !form.isSaving,
@@ -527,7 +528,7 @@ const PayBillsScreen: React.FC = () => {
                 >
                   {/* What the vendor's credit covers of it — the rest is cash. */}
                   {row.creditApplied > 0 && (
-                    <AllocationNote tone="success">{formatCurrency(row.creditApplied, 'Rs ')} from credit</AllocationNote>
+                    <AllocationNote tone="success">{formatCurrency(row.creditApplied)} from credit</AllocationNote>
                   )}
                 </AllocationRow>
               ))}
@@ -535,7 +536,7 @@ const PayBillsScreen: React.FC = () => {
                 <Text style={styles.tableTotalLabel}>
                   {checkedCount} of {form.outstandingRows.length} bill{form.outstandingRows.length === 1 ? '' : 's'}
                 </Text>
-                <Text style={styles.tableTotalValue}>{formatCurrency(totalSettled, 'Rs ')}</Text>
+                <Text style={styles.tableTotalValue}>{formatCurrency(totalSettled)}</Text>
               </View>
             </View>
           )}
@@ -550,7 +551,7 @@ const PayBillsScreen: React.FC = () => {
               <View style={styles.sectionCard}>
                 <View style={styles.creditHeadRow}>
                   <Text style={[styles.creditHeadText, { flex: 1 }]}>
-                    {form.vendorName || 'This vendor'} has {formatCurrency(creditHeld, 'Rs ')} of credit —
+                    {form.vendorName || 'This vendor'} has {formatCurrency(creditHeld)} of credit —
                     spent first, oldest bill first, before any cash.
                   </Text>
                   <TouchableOpacity
@@ -573,10 +574,10 @@ const PayBillsScreen: React.FC = () => {
                           <View style={{ flex: 1 }}>
                             <Text style={styles.creditRef} numberOfLines={1}>{c.reference || 'Vendor credit'}</Text>
                             <Text style={styles.creditMeta}>
-                              {formatCurrency(c.available, 'Rs ')} available
+                              {formatCurrency(c.available)} available
                             </Text>
                             <Text style={styles.creditApplies}>
-                              Applies {formatCurrency(spread.perCredit[c.id] ?? 0, 'Rs ')}
+                              Applies {formatCurrency(spread.perCredit[c.id] ?? 0)}
                             </Text>
                           </View>
                           <TextInput
@@ -590,7 +591,7 @@ const PayBillsScreen: React.FC = () => {
                         </View>
                       );
                     })}
-                    <Text style={styles.creditTotalText}>Credits used {formatCurrency(creditUsed, 'Rs ')}</Text>
+                    <Text style={styles.creditTotalText}>Credits used {formatCurrency(creditUsed)}</Text>
                     {!!form.errors.credits && <Text style={styles.errorText}>{form.errors.credits}</Text>}
                   </>
                 )}
@@ -611,15 +612,15 @@ const PayBillsScreen: React.FC = () => {
                 <Text style={styles.summaryHeaderText}>Payment Summary</Text>
               </View>
               <View style={styles.summaryDivider} />
-              <SummaryRow label={`Bills selected (${checkedCount})`} value={formatCurrency(totalSettled, 'Rs ')} />
+              <SummaryRow label={`Bills selected (${checkedCount})`} value={formatCurrency(totalSettled)} />
               {creditUsed > 0 && (
-                <SummaryRow label="Vendor credit used" value={`− ${formatCurrency(creditUsed, 'Rs ')}`} valueColor={PANEL.positive} />
+                <SummaryRow label="Vendor credit used" value={`− ${formatCurrency(creditUsed)}`} valueColor={PANEL.positive} />
               )}
-              <SummaryRow label={creditUsed > 0 ? 'Cash to pay' : 'Total payment'} value={formatCurrency(totalAllocated, 'Rs ')} />
+              <SummaryRow label={creditUsed > 0 ? 'Cash to pay' : 'Total payment'} value={formatCurrency(totalAllocated)} />
               {!!payFromAccount && needsProof && (
                 <SummaryRow
                   label={`${payFromAccount.name} after payment`}
-                  value={formatCurrency(payFromAccount.balance - totalAllocated, 'Rs ')}
+                  value={formatCurrency(payFromAccount.balance - totalAllocated)}
                   valueColor={payFromAccount.balance - totalAllocated < 0 ? PANEL.caution : undefined}
                 />
               )}

@@ -34,6 +34,8 @@ import { getCompanyAPI } from '../../../networks/auth/authNetwork';
 import CustomInput from '../../../Custom-Components/CustomInput';
 import { ReportHeader, HeaderAction, HEADER_NAVY } from '../../../components/reports/ReportUI';
 import type { MoreStackParamList } from '../../../navigators/stacks/MoreStack';
+import { homeCurrency } from '../../../utils/currency';
+import { currencyByCode } from '../../../config/countries';
 
 // Design-system tokens (see src/theme/theme.ts).
 const { colors, radius, shadows, spacing, typography } = THEME;
@@ -197,13 +199,13 @@ const CompanyProfileScreen: React.FC = () => {
           <View style={s.card}>
             <CustomInput label="Company Name *" value={form.name} onChangeText={update('name')} placeholder="Enter company name" />
             <CustomInput label="Industry" value={form.industry} onChangeText={update('industry')} placeholder="e.g. Trading, Manufacturing" />
-            <CustomInput label="Tax ID / NTN" value={form.taxId} onChangeText={update('taxId')} placeholder="Enter tax ID" />
+            <CustomInput label="Tax registration number" value={form.taxId} onChangeText={update('taxId')} placeholder="Enter tax ID" />
           </View>
 
           {/* Contact */}
           <Text style={s.sectionLabel}>CONTACT</Text>
           <View style={s.card}>
-            <CustomInput label="Phone" value={form.phone} onChangeText={update('phone')} placeholder="+92-XXX-XXXXXXX" keyboardType="phone-pad" />
+            <CustomInput label="Phone" value={form.phone} onChangeText={update('phone')} placeholder="Include the country code" keyboardType="phone-pad" />
             <CustomInput label="Email" value={form.email} onChangeText={update('email')} placeholder="company@email.com" keyboardType="email-address" autoCapitalize="none" />
             <CustomInput label="Website" value={form.website} onChangeText={update('website')} placeholder="https://example.com" autoCapitalize="none" />
           </View>
@@ -217,12 +219,12 @@ const CompanyProfileScreen: React.FC = () => {
                 <CustomInput label="City" value={form.city} onChangeText={update('city')} placeholder="City" />
               </View>
               <View style={s.col}>
-                <CustomInput label="State / Province" value={form.state} onChangeText={update('state')} placeholder="State" />
+                <CustomInput label="State / province / region" value={form.state} onChangeText={update('state')} placeholder="State" />
               </View>
             </View>
             <View style={s.twoCol}>
               <View style={s.col}>
-                <CustomInput label="Zip Code" value={form.zipCode} onChangeText={update('zipCode')} placeholder="Zip" keyboardType="number-pad" />
+                <CustomInput label="Postal code" value={form.zipCode} onChangeText={update('zipCode')} placeholder="Postal code" autoCapitalize="characters" />
               </View>
               <View style={s.col}>
                 <CustomInput label="Country" value={form.country} onChangeText={update('country')} placeholder="Country" />
@@ -239,6 +241,19 @@ const CompanyProfileScreen: React.FC = () => {
               <Text style={s.fiscalVal}>{form.fiscalYearStart}</Text>
               <Feather name="repeat" size={14} color={P.sub} style={{ marginLeft: 6 }} />
             </TouchableOpacity>
+          </View>
+
+          {/* The currency every amount is kept in. Fixed once the books hold an
+              entry (the server refuses a change), so it is shown, not edited. */}
+          <Text style={s.sectionLabel}>CURRENCY</Text>
+          <View style={s.card}>
+            <CustomInput
+              label="Home currency"
+              value={`${homeCurrency()}${currencyByCode(homeCurrency()) ? ` · ${currencyByCode(homeCurrency())!.name}` : ''}`}
+              onChangeText={() => undefined}
+              disabled
+            />
+            <Text style={s.hintText}>Every amount is kept in this currency. It can't change once transactions are recorded.</Text>
           </View>
 
           <View style={{ height: 40 }} />

@@ -70,6 +70,7 @@ import type { PurchaseOrderStatus } from '../../../types';
 import type { PurchaseOrderWritePayload } from '../../../networks/purchases/purchaseOrderNetwork';
 import type { TransactionsStackParamList } from '../../../navigators/stacks/TransactionsStack';
 import { vendorOptionLabel } from '../../../models/partyCodeModel';
+import { currencyLabel } from '../../../utils/currency';
 
 // Design-system tokens (see src/theme/theme.ts).
 const { colors, radius, shadows, spacing, typography } = THEME;
@@ -641,7 +642,7 @@ const POFormScreen: React.FC = () => {
                   />
                 </View>
                 <View style={{ flex: 1, marginRight: spacing.xs }}>
-                  <Text style={styles.fieldLabel} numberOfLines={1}>Rate (Rs)</Text>
+                  <Text style={styles.fieldLabel} numberOfLines={1}>Rate ({currencyLabel()})</Text>
                   <TextInput
                     style={styles.numericInput}
                     value={line.unitPrice}
@@ -669,7 +670,7 @@ const POFormScreen: React.FC = () => {
                 <View style={styles.costPreview}>
                   <Text style={styles.costPreviewText}>
                     On hand {costPreviews.get(line.id)!.onHand} · Avg cost{' '}
-                    {formatCurrency(costPreviews.get(line.id)!.before, 'Rs ')}
+                    {formatCurrency(costPreviews.get(line.id)!.before)}
                   </Text>
                   <Text style={styles.costPreviewText}>
                     If received at this price →{' '}
@@ -684,7 +685,7 @@ const POFormScreen: React.FC = () => {
                         },
                       ]}
                     >
-                      {formatCurrency(costPreviews.get(line.id)!.after, 'Rs ')}
+                      {formatCurrency(costPreviews.get(line.id)!.after)}
                     </Text>
                   </Text>
                 </View>
@@ -693,13 +694,13 @@ const POFormScreen: React.FC = () => {
               <View style={styles.lineTotalRow}>
                 <Feather name="arrow-right" size={12} color={colors.actionGreen} />
                 <Text style={styles.lineTotal}>
-                  Line total (excl. tax): {formatCurrency(line.amount, 'Rs ')}
+                  Line total (excl. tax): {formatCurrency(line.amount)}
                 </Text>
               </View>
               {(parseFloat(line.taxRate) || 0) > 0 && (
                 <Text style={styles.lineTaxNote}>
-                  Tax {line.taxRate}%: {formatCurrency(Math.round(line.amount * (parseFloat(line.taxRate) || 0)) / 100, 'Rs ')}
-                  {' · '}Incl. tax {formatCurrency(line.amount + Math.round(line.amount * (parseFloat(line.taxRate) || 0)) / 100, 'Rs ')}
+                  Tax {line.taxRate}%: {formatCurrency(Math.round(line.amount * (parseFloat(line.taxRate) || 0)) / 100)}
+                  {' · '}Incl. tax {formatCurrency(line.amount + Math.round(line.amount * (parseFloat(line.taxRate) || 0)) / 100)}
                 </Text>
               )}
             </View>
@@ -719,16 +720,16 @@ const POFormScreen: React.FC = () => {
             <View style={styles.totalsDivider} />
             <View style={styles.totalsRow}>
               <Text style={styles.totalsLabel}>Subtotal</Text>
-              <Text style={styles.totalsValue}>{formatCurrency(form.subtotal, 'Rs ')}</Text>
+              <Text style={styles.totalsValue}>{formatCurrency(form.subtotal)}</Text>
             </View>
             <View style={styles.totalsRow}>
               <Text style={styles.totalsLabel}>Tax</Text>
-              <Text style={styles.totalsValue}>{formatCurrency(form.taxAmount, 'Rs ')}</Text>
+              <Text style={styles.totalsValue}>{formatCurrency(form.taxAmount)}</Text>
             </View>
             <View style={styles.totalsDivider} />
             <View style={styles.totalsRow}>
               <Text style={styles.grandTotalLabel}>Total (incl. tax)</Text>
-              <Text style={styles.grandTotalValue}>{formatCurrency(form.total, 'Rs ')}</Text>
+              <Text style={styles.grandTotalValue}>{formatCurrency(form.total)}</Text>
             </View>
           </LinearGradient>
 

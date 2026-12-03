@@ -174,7 +174,7 @@ const CustomerListScreen: React.FC = () => {
       activeOpacity={0.7}
       onPress={() => navigation.navigate('CustomerDetail', { customerId: customer.id })}
       accessibilityRole="button"
-      accessibilityLabel={`${customer.name}, balance ${formatCurrency(customer.balance, 'Rs ')}`}
+      accessibilityLabel={`${customer.name}, balance ${formatCurrency(customer.balance)}`}
     >
       <View style={styles.cardMain}>
         <View style={styles.cardNameRow}>
@@ -189,7 +189,7 @@ const CustomerListScreen: React.FC = () => {
       </View>
       <View style={styles.cardEnd}>
         <Text style={[styles.cardBalance, { color: balanceColor(customer.balance, customer.creditLimit) }]}>
-          {formatCurrency(customer.balance, 'Rs ')}
+          {formatCurrency(customer.balance)}
         </Text>
         <Text style={styles.cardSub} numberOfLines={1}>
           {customer.balance < 0
@@ -225,7 +225,7 @@ const CustomerListScreen: React.FC = () => {
       <View style={styles.figures}>
         <FigureStrip
           items={[
-            { label: 'Owed to you', value: formatCurrency(totalBalance, 'Rs ') },
+            { label: 'Owed to you', value: formatCurrency(totalBalance) },
             { label: 'Customers', value: String(totalCustomers) },
           ]}
         />

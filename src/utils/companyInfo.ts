@@ -12,6 +12,7 @@ import { useMemo } from 'react';
 import { useAppSelector } from '../hooks/useReduxHooks';
 import { selectActiveCompany, type CompanyData } from '../screens/Auth/companySlice';
 import type { CompanyInfo } from './invoicePdf';
+import { countryByName } from '../config/countries';
 
 export function companyInfoFrom(
   company: CompanyData | null | undefined,
@@ -32,6 +33,9 @@ export function companyInfoFrom(
     email: company.email || undefined,
     website: company.website || undefined,
     taxId: company.taxId || undefined,
+    // The label the company's country gives its tax number (the server seeds
+    // company_settings.tax_id_label from the same table).
+    taxIdLabel: countryByName(company.country)?.taxIdLabel ?? 'Tax ID',
   };
 }
 

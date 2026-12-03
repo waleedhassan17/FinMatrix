@@ -42,11 +42,12 @@ import {
   EmptyBlock,
   ACCENT
 } from '../../../components/reports/ReportUI';
+import { currencyPrefix } from '../../../utils/currency';
 
 type Nav = NativeStackNavigationProp<MoreStackParamList>;
 
 const fmt = (n: number) =>
-  (n < 0 ? '-' : '') + 'Rs ' + Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
+  (n < 0 ? '-' : '') + currencyPrefix() + Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
 
 const TaxLiabilityScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();

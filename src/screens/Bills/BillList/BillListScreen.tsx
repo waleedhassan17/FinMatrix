@@ -143,9 +143,9 @@ const BillListScreen: React.FC = () => {
         metaLeft={`Issued: ${formatDate(item.issueDate)}`}
         metaRight={`Due: ${formatDate(item.dueDate)}`}
         primaryLabel="Total"
-        primaryValue={formatCurrency(item.total, 'Rs ')}
+        primaryValue={formatCurrency(item.total)}
         secondaryLabel="Balance"
-        secondaryValue={formatCurrency(balance, 'Rs ')}
+        secondaryValue={formatCurrency(balance)}
         secondaryColor={balance > 0 ? colors.danger : undefined}
         onPress={() => navigation.push('BillDetail', { billId: item.id })}
       />
@@ -189,12 +189,12 @@ const BillListScreen: React.FC = () => {
             items={[
               {
                 label: 'Owing',
-                value: formatCurrency(totalOutstanding, 'Rs '),
+                value: formatCurrency(totalOutstanding),
                 caption: `${openCount} open bill${openCount === 1 ? '' : 's'}`,
               },
               {
                 label: 'Overdue',
-                value: formatCurrency(overdueAmount, 'Rs '),
+                value: formatCurrency(overdueAmount),
                 tone: overdueAmount > 0 ? 'danger' : 'default',
                 caption: (counts.overdue ?? 0) > 0 ? `${counts.overdue} past due` : 'Nothing past due',
               },

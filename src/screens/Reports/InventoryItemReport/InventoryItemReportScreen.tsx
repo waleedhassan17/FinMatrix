@@ -101,7 +101,7 @@ const { colors, spacing, typography } = THEME;
 type Nav = NativeStackNavigationProp<ReportsStackParamList>;
 type ItemRoute = RouteProp<ReportsStackParamList, 'InventoryItemReport'>;
 
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 /** The figures that choose the chart — the four a reader asks about first. */
 const HEADLINE: ExplorerMetricKey[] = ['revenue', 'grossProfit', 'marginPct', 'unitsSold'];

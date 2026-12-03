@@ -137,7 +137,7 @@ const DPProfileScreen: React.FC<Props> = ({ navigation }) => {
                 </View>
                 <View>
                   <Text style={styles.infoLabel}>Phone Number</Text>
-                  <Text style={styles.infoValue}>{user?.phoneNumber || '+92-301-1112233'}</Text>
+                  <Text style={styles.infoValue}>{user?.phoneNumber || 'Not set'}</Text>
                 </View>
               </View>
             </View>

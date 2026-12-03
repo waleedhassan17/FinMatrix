@@ -60,6 +60,7 @@ import { formatCurrency } from '../../../utils/formatters';
 import type { BillStatus } from '../../../types';
 import type { TransactionsStackParamList } from '../../../navigators/stacks/TransactionsStack';
 import { vendorOptionLabel } from '../../../models/partyCodeModel';
+import { currencyLabel } from '../../../utils/currency';
 
 // Design-system tokens (see src/theme/theme.ts).
 const { colors, radius, shadows, spacing, typography } = THEME;
@@ -262,7 +263,7 @@ const BillFormScreen: React.FC = () => {
 
         <View style={styles.lineNumRow}>
           <View style={{ flex: 1, minWidth: 132, marginRight: spacing.xs }}>
-            <Text style={styles.fieldLabel}>Amount (Rs)</Text>
+            <Text style={styles.fieldLabel}>Amount ({currencyLabel()})</Text>
             <TextInput
               style={styles.numericInput}
               value={line.amount}
@@ -290,8 +291,7 @@ const BillFormScreen: React.FC = () => {
           <Feather name="arrow-right" size={12} color={colors.actionGreen} />
           <Text style={styles.lineTotal}>
             {formatCurrency(
-              (parseFloat(line.amount) || 0) * (1 + (parseFloat(line.taxRate) || 0) / 100),
-              'Rs ',
+              (parseFloat(line.amount) || 0) * (1 + (parseFloat(line.taxRate) || 0) / 100)
             )}
           </Text>
         </View>
@@ -397,16 +397,16 @@ const BillFormScreen: React.FC = () => {
             <View style={styles.totalsDivider} />
             <View style={styles.totalsRow}>
               <Text style={styles.totalsLabel}>Subtotal</Text>
-              <Text style={styles.totalsValue}>{formatCurrency(form.subtotal, 'Rs ')}</Text>
+              <Text style={styles.totalsValue}>{formatCurrency(form.subtotal)}</Text>
             </View>
             <View style={styles.totalsRow}>
               <Text style={styles.totalsLabel}>Tax</Text>
-              <Text style={styles.totalsValue}>{formatCurrency(form.taxAmount, 'Rs ')}</Text>
+              <Text style={styles.totalsValue}>{formatCurrency(form.taxAmount)}</Text>
             </View>
             <View style={styles.totalsDivider} />
             <View style={styles.totalsRow}>
               <Text style={styles.grandTotalLabel}>Grand Total</Text>
-              <Text style={styles.grandTotalValue}>{formatCurrency(form.total, 'Rs ')}</Text>
+              <Text style={styles.grandTotalValue}>{formatCurrency(form.total)}</Text>
             </View>
           </LinearGradient>
 

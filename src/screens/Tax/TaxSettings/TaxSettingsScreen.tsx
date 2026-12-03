@@ -61,9 +61,12 @@ import {
   HeaderAction
 } from '../../../components/reports/ReportUI';
 
-const TAX_TYPES: TaxType[] = ['GST', 'WHT', 'Income Tax', 'Sales Tax', 'Custom'];
+// Named as each country names its sales tax (VAT, GST, Sales Tax), plus
+// withholding and income tax.
+const TAX_TYPES: TaxType[] = ['VAT', 'GST', 'Sales Tax', 'WHT', 'Income Tax', 'Custom'];
 
 const TYPE_COLOR: Record<TaxType, string> = {
+  VAT: ACCENT.brand,
   GST: ACCENT.brand,
   WHT: ACCENT.amber,
   'Income Tax': ACCENT.violet,
@@ -244,7 +247,7 @@ const TaxSettingsScreen: React.FC = () => {
               <Card style={styles.regCard}>
                 <View style={styles.regRow}>
                   <View style={styles.regTextWrap}>
-                    <Text style={styles.regTitle}>GST / Sales-tax registered</Text>
+                    <Text style={styles.regTitle}>Registered for sales tax / VAT</Text>
                     <Text style={styles.regSub}>
                       Reclaim input tax on bills to a recoverable asset. Liability = output tax − input tax.
                     </Text>
@@ -288,7 +291,7 @@ const TaxSettingsScreen: React.FC = () => {
               <Text style={styles.fieldLabel}>Name *</Text>
               <TextInput
                 style={styles.fieldInput}
-                placeholder="e.g. GST 17%"
+                placeholder="e.g. Standard rate"
                 placeholderTextColor={THEME.colors.textTertiary}
                 value={form.name}
                 onChangeText={v => dispatch(setFormField({ name: v }))}

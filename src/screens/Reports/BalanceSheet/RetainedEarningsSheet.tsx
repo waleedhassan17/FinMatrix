@@ -18,7 +18,7 @@ import { fetchRetainedEarnings, selectBalanceSheetState } from './balanceSheetSl
 
 const { colors, spacing, typography } = THEME;
 
-const rs = (n: number) => parenNegative(n, 'Rs ');
+const rs = (n: number) => parenNegative(n);
 
 interface Props {
   visible: boolean;

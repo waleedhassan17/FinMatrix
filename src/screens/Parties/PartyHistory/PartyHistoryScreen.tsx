@@ -28,7 +28,7 @@ import {
 import type { SharedRecordParamList } from '../../../navigators/stacks/sharedRecordParams';
 
 const { colors, spacing, typography } = THEME;
-const rs = (n: number) => formatCurrency(n, 'Rs ');
+const rs = (n: number) => formatCurrency(n);
 
 type Nav = NativeStackNavigationProp<SharedRecordParamList>;
 type HistoryRoute = RouteProp<SharedRecordParamList, 'PartyHistory'>;
