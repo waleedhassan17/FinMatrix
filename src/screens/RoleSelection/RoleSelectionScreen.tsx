@@ -68,6 +68,8 @@ const RoleSelectionScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <AuthLayout
+      overlap
+      inlineActions
       header={<AuthHeader title="Sign in to FinMatrix" subtitle="Choose how you sign in." />}
       footer={
         <AuthFooterBar

@@ -90,6 +90,7 @@ const CompanyTypeSelectScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <AuthLayout
+      inlineActions
       header={
         <AuthHeader
           title="Choose your business type"

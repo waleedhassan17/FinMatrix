@@ -94,6 +94,7 @@ const AccountStatusScreen: React.FC = () => {
 
   return (
     <AuthLayout
+      inlineActions
       header={<AuthHeader title={view.title} subtitle={user?.displayName} />}
       footer={
         <AuthFooterBar

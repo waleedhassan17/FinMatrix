@@ -27,7 +27,6 @@ import {
   AuthFooterBar,
   AuthField,
   AuthNotice,
-  AuthHelpCard,
   AuthChecklist,
   PasswordStrength,
   OtpInput,
@@ -216,6 +215,8 @@ const ForgotPasswordScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <AuthLayout
+      overlap
+      inlineActions
       header={
         <AuthHeader
           title={COPY[step].title}
@@ -256,10 +257,10 @@ const ForgotPasswordScreen: React.FC<Props> = ({ navigation }) => {
               textContentType="emailAddress"
               onSubmitEditing={handleRequest}
               returnKeyType="send"
+              hint="The code expires after 10 minutes."
             />
           </AuthCard>
 
-          <AuthHelpCard message="Codes expire after 10 minutes. Use the address tied to your FinMatrix workspace." />
         </>
       )}
 

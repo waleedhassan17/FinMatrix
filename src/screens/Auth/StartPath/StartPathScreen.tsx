@@ -134,6 +134,7 @@ const StartPathScreen: React.FC = () => {
 
   return (
     <AuthLayout
+      inlineActions
       header={
         <AuthHeader
           title={LAUNCH.chooseTitle}

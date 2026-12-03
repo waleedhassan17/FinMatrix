@@ -47,7 +47,7 @@ import {
   AuthLayout,
   AuthHeader,
   AuthCard,
-  AuthFooterBar,
+  AuthButton,
   AuthField,
   AuthNotice,
   AuthHelpCard,
@@ -189,6 +189,7 @@ const SignInScreen: React.FC<Props> = ({ navigation, route }) => {
 
   return (
     <AuthLayout
+      overlap
       header={
         <AuthHeader
           pill={door.title}
@@ -197,16 +198,7 @@ const SignInScreen: React.FC<Props> = ({ navigation, route }) => {
           onBack={handleBack}
         />
       }
-      footer={
-        <AuthFooterBar
-          primary={{
-            label: 'Sign in',
-            onPress: handleSignIn,
-            loading: isLoading,
-            loadingLabel: 'Signing in',
-          }}
-        />
-      }>
+    >
       <Animated.View style={{ transform: [{ translateX: shakeAnim }] }}>
         {wrongPortal ? (
           <AuthNotice
@@ -294,6 +286,17 @@ const SignInScreen: React.FC<Props> = ({ navigation, route }) => {
               </Pressable>
             </View>
           )}
+
+          {/* The button finishes the form it submits, inside the card — not
+              pinned a screen's height below it. */}
+          <AuthButton
+            label="Sign in"
+            onPress={handleSignIn}
+            loading={isLoading}
+            loadingLabel="Signing in"
+            style={s.submit}
+            testID="sign-in-submit"
+          />
         </AuthCard>
 
         {/* Staff and rider accounts have no inbox to reset through: only the
@@ -318,13 +321,14 @@ const SignInScreen: React.FC<Props> = ({ navigation, route }) => {
 
 const s = StyleSheet.create({
   forgotRow: { alignItems: 'flex-end', marginTop: -AUTH.space.md },
+  submit: { marginTop: AUTH.space.sm, marginBottom: AUTH.space.lg - AUTH.space.xs },
   forgotHit: { minHeight: 44, justifyContent: 'center' },
   link: {
     ...THEME.typography.labelMd,
     fontFamily: AUTH.font,
     color: AUTH.brand,
   },
-  bottomRow: { marginTop: AUTH.space.xl },
+  bottomRow: { marginTop: AUTH.space.sm },
   helpGap: { marginTop: AUTH.space.lg },
 });
 

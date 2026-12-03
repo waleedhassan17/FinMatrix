@@ -43,7 +43,7 @@ export const SIGN_IN_PORTALS: Record<SignInPortal, SignInPortalInfo> = {
     icon: 'briefcase',
     credential: 'email',
     credentialHint: 'Sign in with your email address',
-    signInSubtitle: 'Sign in to manage your business.',
+    signInSubtitle: 'Use the email address of your FinMatrix account.',
   },
   staff: {
     title: 'Staff Portal',
@@ -51,7 +51,7 @@ export const SIGN_IN_PORTALS: Record<SignInPortal, SignInPortalInfo> = {
     icon: 'user',
     credential: 'username',
     credentialHint: USERNAME_HINT,
-    signInSubtitle: 'Sign in with the login your company gave you.',
+    signInSubtitle: 'Use the username and password your company gave you.',
   },
   delivery: {
     title: 'Delivery Portal',
@@ -59,7 +59,7 @@ export const SIGN_IN_PORTALS: Record<SignInPortal, SignInPortalInfo> = {
     icon: 'truck',
     credential: 'username',
     credentialHint: USERNAME_HINT,
-    signInSubtitle: 'Sign in to see the deliveries assigned to you.',
+    signInSubtitle: 'Use the username your company gave you to see your deliveries.',
   },
 };
 

@@ -204,6 +204,7 @@ const EmailVerificationScreen: React.FC = () => {
 
   return (
     <AuthLayout
+      inlineActions
       header={
         <AuthHeader
           title={verified ? 'Email verified' : 'Verify your email'}

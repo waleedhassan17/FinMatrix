@@ -17,7 +17,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Feather } from '@expo/vector-icons';
-import { AuthLayout, AuthFooterBar, AuthCard, AUTH } from '../../components/auth/AuthUI';
+import { AuthLayout, AuthFooterBar, AuthCard, AUTH, AUTH_OVERLAP } from '../../components/auth/AuthUI';
 import BrandMark from '../../Custom-Components/BrandMark';
 import { THEME } from '../../theme';
 import { useAppDispatch } from '../../hooks/useReduxHooks';
@@ -62,6 +62,8 @@ const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <AuthLayout
+      overlap
+      inlineActions
       header={
         <View style={styles.hero}>
           <SafeAreaView edges={['top']} style={styles.heroInner}>
@@ -113,7 +115,8 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: AUTH.space.xl,
     paddingTop: AUTH.space.xxl,
-    paddingBottom: AUTH.space.xxxl,
+    // The capability card rises over this edge (AuthLayout overlap).
+    paddingBottom: AUTH.space.xxxl + AUTH_OVERLAP,
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.sm + 2 },
   brandName: { ...typography.h3, fontFamily: AUTH.font, color: AUTH.header.title },

@@ -109,6 +109,7 @@ const CompanyRejectedScreen: React.FC = () => {
 
   return (
     <AuthLayout
+      inlineActions
       header={
         <AuthHeader
           title={isInactive ? 'Account deactivated' : 'Registration not approved'}

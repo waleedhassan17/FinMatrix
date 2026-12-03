@@ -57,6 +57,7 @@ const CompanySetupScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <AuthLayout
+      inlineActions
       header={
         <AuthHeader
           title="Set up your company"

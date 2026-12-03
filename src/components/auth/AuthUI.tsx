@@ -16,7 +16,7 @@
 // scrolls only the page between them — the primary action stays in reach on
 // long forms. The Help · Privacy · Version line closes every page.
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { createContext, useContext, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -53,8 +53,17 @@ type FeatherName = React.ComponentProps<typeof Feather>['name'];
 export const APP_VERSION: string = appConfig.expo?.version ?? '1.0.0';
 
 // ───────────────────────────────────────────────
-// Layout — top bar, scrolling page, sticky action bar
+// Layout — header, scrolling page, actions
 // ───────────────────────────────────────────────
+
+/** How far the first card rises over the header's bottom edge. */
+export const AUTH_OVERLAP = 40;
+
+/** What AuthLayout tells the header and the action bar it contains. */
+const LayoutContext = createContext<{ overlap: boolean; inline: boolean }>({
+  overlap: false,
+  inline: false,
+});
 
 export const AuthLayout: React.FC<{
   header?: React.ReactNode;
@@ -67,26 +76,56 @@ export const AuthLayout: React.FC<{
   refreshControl?: React.ComponentProps<typeof ScrollView>['refreshControl'];
   /** The Help · Privacy · Version line at the end of the page. */
   legal?: boolean;
-}> = ({ header, footer, children, scrollRef, contentStyle, refreshControl, legal = true }) => (
-  <View style={s.root}>
-    <StatusBar barStyle="light-content" backgroundColor={AUTH.header.bg} />
-    <KeyboardAvoidingView
-      style={s.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {header}
-      <ScrollView
-        ref={scrollRef}
+  /**
+   * The first card rises over the header's bottom edge, so the header and the
+   * form read as one unit. Only for pages that open with a card: text would
+   * land on the navy.
+   */
+  overlap?: boolean;
+  /**
+   * The actions follow the content instead of being pinned to the bottom. For
+   * short pages — sign-in, reset, status — where a pinned bar leaves the
+   * button a screen's height away from the field it submits. Long forms keep
+   * the pinned bar, as every long form in the app does.
+   */
+  inlineActions?: boolean;
+}> = ({
+  header,
+  footer,
+  children,
+  scrollRef,
+  contentStyle,
+  refreshControl,
+  legal = true,
+  overlap = false,
+  inlineActions = false,
+}) => (
+  <LayoutContext.Provider value={{ overlap, inline: false }}>
+    <View style={s.root}>
+      <StatusBar barStyle="light-content" backgroundColor={AUTH.header.bg} />
+      <KeyboardAvoidingView
         style={s.flex}
-        contentContainerStyle={[s.body, contentStyle]}
-        showsVerticalScrollIndicator={false}
-        refreshControl={refreshControl}
-        keyboardShouldPersistTaps="handled">
-        <View style={s.column}>{children}</View>
-        {legal ? <AuthLegal style={s.legalInPage} /> : null}
-      </ScrollView>
-      {footer}
-    </KeyboardAvoidingView>
-  </View>
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        {header}
+        <ScrollView
+          ref={scrollRef}
+          style={[s.flex, overlap && s.scrollOverlap]}
+          contentContainerStyle={[s.body, overlap && s.bodyOverlap, contentStyle]}
+          showsVerticalScrollIndicator={false}
+          refreshControl={refreshControl}
+          keyboardShouldPersistTaps="handled">
+          <View style={s.column}>{children}</View>
+          {inlineActions && footer ? (
+            <LayoutContext.Provider value={{ overlap, inline: true }}>
+              <View style={s.column}>{footer}</View>
+            </LayoutContext.Provider>
+          ) : null}
+          {legal ? <AuthLegal style={s.legalInPage} /> : null}
+        </ScrollView>
+        {!inlineActions ? footer : null}
+      </KeyboardAvoidingView>
+    </View>
+  </LayoutContext.Provider>
 );
 
 // ───────────────────────────────────────────────
@@ -106,8 +145,10 @@ export const AuthHeader: React.FC<{
   step?: { current: number; total: number };
   /** Hide the logo (screens deep in a flow may). */
   brand?: boolean;
-}> = ({ title, subtitle, pill, onBack, step, brand = true }) => (
-  <View style={s.header}>
+}> = ({ title, subtitle, pill, onBack, step, brand = true }) => {
+  const { overlap } = useContext(LayoutContext);
+  return (
+  <View style={[s.header, overlap && s.headerOverlap]}>
     <SafeAreaView edges={['top']} style={s.headerInner}>
       <View style={s.column}>
         <View style={s.topBar}>
@@ -123,14 +164,14 @@ export const AuthHeader: React.FC<{
           ) : null}
           {brand ? (
             <View style={s.brand} accessible accessibilityLabel="FinMatrix">
-              <BrandMark size={22} color={AUTH.header.title} />
+              <BrandMark size={24} color={AUTH.header.title} />
               <Text style={s.brandName}>FinMatrix</Text>
             </View>
           ) : null}
         </View>
 
         {pill ? <Text style={s.eyebrow}>{pill}</Text> : null}
-        <Text style={s.title} accessibilityRole="header">
+        <Text style={[s.title, !pill && s.titleAlone]} accessibilityRole="header">
           {title}
         </Text>
         {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
@@ -150,10 +191,11 @@ export const AuthHeader: React.FC<{
       </View>
     </SafeAreaView>
   </View>
-);
+  );
+};
 
 // ───────────────────────────────────────────────
-// Sticky action bar
+// Actions — a button, and the bar that lays them out
 // ───────────────────────────────────────────────
 
 export interface FooterAction {
@@ -163,6 +205,45 @@ export interface FooterAction {
   loadingLabel?: string;
   disabled?: boolean;
 }
+
+/**
+ * THE sign-in button: navy primary, or a white secondary with a hairline. One
+ * height (48dp) and radius (8) — the app's button system.
+ */
+export const AuthButton: React.FC<
+  FooterAction & { variant?: 'primary' | 'secondary'; style?: StyleProp<ViewStyle>; testID?: string }
+> = ({ label, onPress, loading, loadingLabel, disabled, variant = 'primary', style, testID }) => {
+  const primary = variant === 'primary';
+  const off = !!disabled || !!loading;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={off}
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: off, busy: !!loading }}
+      style={({ pressed }) => [
+        primary ? s.primaryBtn : s.secondaryBtn,
+        pressed && (primary ? s.primaryBtnPressed : s.secondaryBtnPressed),
+        off && s.btnDisabled,
+        style,
+      ]}>
+      {loading ? (
+        <>
+          <ActivityIndicator size="small" color={primary ? THEME.colors.neutral0 : AUTH.brand} />
+          {loadingLabel ? (
+            <Text style={primary ? s.primaryLabel : s.secondaryLabel}>{loadingLabel}</Text>
+          ) : null}
+        </>
+      ) : (
+        <Text style={primary ? s.primaryLabel : s.secondaryLabel} numberOfLines={1}>
+          {label}
+        </Text>
+      )}
+    </Pressable>
+  );
+};
 
 export const AuthFooterBar: React.FC<{
   /** Omit on a screen whose body holds its actions (e.g. tap-to-open rows). */
@@ -174,57 +255,26 @@ export const AuthFooterBar: React.FC<{
   note?: string;
   /** Kept for older call sites; buttons never carry an arrow now. */
   noArrow?: boolean;
-}> = ({ primary, secondary, prompt, note }) => (
-  <SafeAreaView edges={['bottom']} style={s.footer}>
+}> = ({ primary, secondary, prompt, note }) => {
+  // Inside the page (AuthLayout inlineActions) the actions sit under the
+  // content; otherwise they are pinned in a bar at the bottom.
+  const { inline } = useContext(LayoutContext);
+  const body = (
     <View style={s.column}>
-      {primary ? (
-        <Pressable
-          onPress={primary.onPress}
-          disabled={primary.disabled || primary.loading}
-          accessibilityRole="button"
-          accessibilityState={{
-            disabled: primary.disabled || primary.loading,
-            busy: primary.loading,
-          }}
-          style={({ pressed }) => [
-            s.primaryBtn,
-            pressed && s.primaryBtnPressed,
-            (primary.disabled || primary.loading) && s.primaryBtnDisabled,
-          ]}>
-          {primary.loading ? (
-            <>
-              <ActivityIndicator size="small" color={THEME.colors.neutral0} />
-              {primary.loadingLabel ? (
-                <Text style={s.primaryLabel}>{primary.loadingLabel}</Text>
-              ) : null}
-            </>
-          ) : (
-            <Text style={s.primaryLabel} numberOfLines={1}>
-              {primary.label}
-            </Text>
-          )}
-        </Pressable>
-      ) : null}
-
-      {secondary ? (
-        <Pressable
-          onPress={secondary.onPress}
-          disabled={secondary.disabled}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: secondary.disabled }}
-          style={({ pressed }) => [s.secondaryBtn, pressed && s.secondaryBtnPressed]}>
-          <Text style={[s.secondaryLabel, secondary.disabled && s.secondaryLabelDisabled]}>
-            {secondary.label}
-          </Text>
-        </Pressable>
-      ) : null}
-
+      {primary ? <AuthButton {...primary} /> : null}
+      {secondary ? <AuthButton {...secondary} variant="secondary" style={s.secondaryGap} /> : null}
       {prompt ? <AuthPrompt {...prompt} style={s.footerPrompt} /> : null}
-
       {note ? <Text style={s.footerNote}>{note}</Text> : null}
     </View>
-  </SafeAreaView>
-);
+  );
+  return inline ? (
+    <View style={s.footerInline}>{body}</View>
+  ) : (
+    <SafeAreaView edges={['bottom']} style={s.footer}>
+      {body}
+    </SafeAreaView>
+  );
+};
 
 // ───────────────────────────────────────────────
 // Prompt — "New to FinMatrix? Register your business"
@@ -928,7 +978,7 @@ const s = StyleSheet.create({
     paddingHorizontal: AUTH.space.xl,
     paddingBottom: AUTH.space.xxl,
   },
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.md, minHeight: 52 },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.md, minHeight: 56 },
   backBtn: {
     width: 40,
     height: 40,
@@ -942,26 +992,32 @@ const s = StyleSheet.create({
     ...typography.labelMd,
     fontFamily: AUTH.font,
     color: AUTH.header.eyebrow,
-    marginTop: AUTH.space.lg,
+    marginTop: AUTH.space.xl,
   },
   title: {
-    ...typography.displaySm,
+    ...typography.h1,
+    fontWeight: typography.displaySm.fontWeight,
     fontFamily: AUTH.font,
     color: AUTH.header.title,
     marginTop: AUTH.space.xs,
   },
+  titleAlone: { marginTop: AUTH.space.xl },
   subtitle: {
-    ...typography.bodySm,
+    ...typography.bodyMd,
     fontFamily: AUTH.font,
-    lineHeight: 20,
     color: AUTH.header.subtitle,
-    marginTop: AUTH.space.xs + 2,
+    marginTop: AUTH.space.sm,
   },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: AUTH.space.md, marginTop: AUTH.space.lg },
   stepSegs: { flexDirection: 'row', gap: AUTH.space.xs + 2, flex: 1 },
   stepSeg: { flex: 1, height: 3, borderRadius: 2, backgroundColor: AUTH.header.stepOff },
   stepSegOn: { backgroundColor: AUTH.header.title },
   stepLabel: { ...typography.labelSm, fontFamily: AUTH.font, color: AUTH.header.eyebrow },
+
+  // ── Overlap: the first card over the header's edge ──
+  headerOverlap: { paddingBottom: AUTH_OVERLAP },
+  scrollOverlap: { marginTop: -AUTH_OVERLAP },
+  bodyOverlap: { paddingTop: 0 },
 
   // ── Action bar ──
   footer: {
@@ -983,17 +1039,21 @@ const s = StyleSheet.create({
     paddingHorizontal: AUTH.space.xl,
   },
   primaryBtnPressed: { backgroundColor: AUTH.brandDark },
-  primaryBtnDisabled: { opacity: 0.5 },
+  btnDisabled: { opacity: 0.5 },
   primaryLabel: { ...typography.labelLg, fontFamily: AUTH.font, color: THEME.colors.neutral0 },
   secondaryBtn: {
+    flexDirection: 'row',
+    gap: AUTH.space.sm,
     height: AUTH.button.height,
     borderRadius: AUTH.button.radius,
     borderWidth: 1,
-    borderColor: AUTH.line,
+    borderColor: AUTH.lineStrong,
+    backgroundColor: AUTH.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: AUTH.space.sm,
   },
+  secondaryGap: { marginTop: AUTH.space.sm },
+  footerInline: { paddingTop: AUTH.space.xs },
   secondaryBtnPressed: { backgroundColor: AUTH.sunken },
   secondaryLabel: { ...typography.labelLg, fontFamily: AUTH.font, color: AUTH.brand },
   secondaryLabelDisabled: { color: AUTH.ink[400] },

@@ -224,6 +224,7 @@ const PendingApprovalScreen: React.FC = () => {
 
   return (
     <AuthLayout
+      inlineActions
       header={
         <AuthHeader
           title={isTrialRequest ? LAUNCH.heldTitle : LAUNCH.approvalPendingTitle}
