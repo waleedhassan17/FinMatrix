@@ -9,8 +9,7 @@ import {
   Linking,
   Modal,
   Platform,
-  RefreshControl,
-  Share
+  RefreshControl
 } from 'react-native';
 import { Alert } from '../../../../utils/alert';
 import { Badge, Card, ReportContainer, ReportHeader, Segmented } from '../../../../components/reports/ReportUI';
@@ -18,13 +17,15 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import CustomButton from '../../../../Custom-Components/CustomButton';
+import CredentialsModal from '../../../../components/shared/CredentialsModal';
 import { THEME, STATUS_CONFIG, statusStyle } from '../../../../utils/theme';
 import {
   getPersonnelDetailAPI,
   getDeliveriesAPI,
   updatePersonnelAPI,
   togglePersonnelAvailabilityAPI,
-  resetPersonnelPasswordAPI
+  resetPersonnelPasswordAPI,
+  revealPersonnelCredentialAPI
 } from '../../../../networks/delivery/deliveryNetwork';
 import type { RootStackParamList } from '../../../../types';
 import { fetchAllPages } from '../../../../models/documentListModel';
@@ -125,7 +126,13 @@ const DeliveryPersonnelDetailScreen: React.FC<Props> = ({ navigation, route }) =
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isActing, setIsActing] = useState(false);
   const [confirm, setConfirm] = useState<null | 'reset' | 'deactivate' | 'reactivate'>(null);
-  const [tempCredentials, setTempCredentials] = useState<{ username: string; password: string } | null>(null);
+  // The rider's sign-in on screen: after a reset, or shown again. The server
+  // keeps an encrypted copy and records every time it is shown.
+  const [credentials, setCredentials] = useState<{
+    username: string;
+    password: string | null;
+    reason: 'reset' | 'shown';
+  } | null>(null);
 
   const fetchAll = useCallback(async () => {
     try {
@@ -264,14 +271,34 @@ const DeliveryPersonnelDetailScreen: React.FC<Props> = ({ navigation, route }) =
       // password was never shown to anyone. A blank username must not discard
       // it either -- that is the whole point of resetting one of these riders.
       if (creds?.password) {
-        setTempCredentials({
+        setCredentials({
           username: creds.username || person.username,
           password: creds.password,
+          reason: 'reset',
         });
       } else {
         notify('Password reset', 'The password was reset, but the server did not return it. Reset again to see it.');
       }
     });
+
+  // The owner forgot what the rider signs in with: show it, rather than
+  // resetting it and signing the rider out.
+  const handleShowPassword = async () => {
+    if (isActing) return;
+    setIsActing(true);
+    try {
+      const creds = await revealPersonnelCredentialAPI(person.userId);
+      setCredentials({
+        username: creds?.username || person.username,
+        password: creds?.password ?? null,
+        reason: 'shown',
+      });
+    } catch (e: any) {
+      notify('Could not show the password', e?.message || 'Please try again.');
+    } finally {
+      setIsActing(false);
+    }
+  };
 
   const handleSetStatus = (status: 'active' | 'inactive') =>
     runAction(async () => {
@@ -281,7 +308,7 @@ const DeliveryPersonnelDetailScreen: React.FC<Props> = ({ navigation, route }) =
   const confirmCopy: Record<string, { title: string; body: string; cta: string; danger: boolean; run: () => void }> = {
     reset: {
       title: 'Reset Password',
-      body: `Generate a new temporary password for ${person.displayName}? Their current password stops working immediately.`,
+      body: `Issue a new password for ${person.displayName}? Their current one stops working, and they are signed out until you give them the new one.`,
       cta: 'Reset Password',
       danger: false,
       run: handleResetPassword
@@ -454,9 +481,16 @@ const DeliveryPersonnelDetailScreen: React.FC<Props> = ({ navigation, route }) =
               disabled={isActing || isDeactivated || isPlanLocked}
             />
             <ManageRow
+              icon="eye"
+              title="Show password"
+              subtitle="Username and password · every view is recorded"
+              onPress={handleShowPassword}
+              disabled={isActing}
+            />
+            <ManageRow
               icon="key"
               title="Reset password"
-              subtitle="Issues a new temporary password"
+              subtitle="Issues a new password and signs them out"
               onPress={() => setConfirm('reset')}
               disabled={isActing}
             />
@@ -525,36 +559,19 @@ const DeliveryPersonnelDetailScreen: React.FC<Props> = ({ navigation, route }) =
         </View>
       </Modal>
 
-      {/* Temporary-credentials modal after a password reset */}
-      <Modal visible={tempCredentials !== null} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setTempCredentials(null)}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <Feather name="check-circle" size={28} color={colors.success} style={{ alignSelf: 'center', marginBottom: spacing.xs }} />
-            <Text style={styles.modalTitle}>Password Reset</Text>
-            <Text style={styles.modalBody}>Share these credentials with the rider securely. The temporary password is shown only once.</Text>
-            <View style={styles.credsBox}>
-              <Text style={styles.credsLine}>
-                Username: {tempCredentials?.username || 'not set - contact support'}
-              </Text>
-              <Text style={styles.credsLine}>Password: {tempCredentials?.password}</Text>
-            </View>
-            <View style={styles.modalActions}>
-              <CustomButton
-                title="Share"
-                variant="secondary"
-                size="md"
-                onPress={() => {
-                  if (!tempCredentials) return;
-                  Share.share({
-                    message: `FinMatrix rider login\nUsername: ${tempCredentials.username}\nTemporary password: ${tempCredentials.password}`
-                  }).catch(() => { /* user cancelled */ });
-                }}
-              />
-              <CustomButton title="Done" variant="primary" size="md" onPress={() => setTempCredentials(null)} />
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <CredentialsModal
+        visible={credentials !== null}
+        title={credentials?.reason === 'reset' ? `New password for ${person.displayName}` : 'Sign-in details'}
+        message={
+          credentials?.reason === 'reset'
+            ? 'The old password no longer works and they are signed out. Give them this one — you can show it again from this screen.'
+            : `What ${person.displayName} signs in with. Showing it is recorded.`
+        }
+        username={credentials?.username || null}
+        password={credentials?.password ?? null}
+        shareHeading="FinMatrix rider login"
+        onClose={() => setCredentials(null)}
+      />
     </ReportContainer>
   );
 };
@@ -701,12 +718,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     lineHeight: 20, textAlign: 'center',
   },
-  modalActions: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xs, marginTop: spacing.xl },
-  credsBox: {
-    backgroundColor: colors.background, borderRadius: 10, borderWidth: 1, borderColor: colors.border,
-    padding: spacing.md, marginTop: spacing.md, gap: spacing.xxs,
-  },
-  credsLine: { ...typography.labelLg, color: colors.textPrimary }
+  modalActions: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xs, marginTop: spacing.xl }
 });
 
 export default DeliveryPersonnelDetailScreen;

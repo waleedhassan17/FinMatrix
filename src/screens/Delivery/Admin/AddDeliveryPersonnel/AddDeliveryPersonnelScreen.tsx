@@ -28,6 +28,10 @@ import { THEME } from '../../../../utils/theme';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/useReduxHooks';
 import { selectActiveCompany, addDeliveryPersonnel, addMember } from '../../../Auth/companySlice';
 import { registerAdminCreatedPersonnel } from '../../../../networks/auth/authNetwork';
+// The same generator as a staff login: from the platform's secure random
+// source, 12 characters without look-alikes. The rider one was "Del@" and four
+// digits from Math.random — 9,000 possible passwords.
+import { generatePassword } from '../../../../networks/settings/settingsNetwork';
 import type { DummyDeliveryPerson } from '../../../../models/deliveryModel';
 import type { RootStackParamList } from '../../../../types';
 
@@ -50,10 +54,6 @@ const VEHICLE_TYPES = [
 
 const ZONES = ['Zone A', 'Zone B', 'Zone C', 'Zone D'];
 
-const generatePassword = (): string => {
-  const digits = Math.floor(1000 + Math.random() * 9000);
-  return `Del@${digits}`;
-};
 
 const AddDeliveryPersonnelScreen: React.FC<Props> = ({ navigation }) => {
   const dispatch = useAppDispatch();
@@ -133,7 +133,9 @@ const AddDeliveryPersonnelScreen: React.FC<Props> = ({ navigation }) => {
 
       const person: DummyDeliveryPerson = {
         userId: backendUserId, displayName: fullName.trim(), email: contactEmail ?? '',
-        username, password: tempPassword, phone: phone.trim(), role: 'delivery',
+        // No password: it is the rider's, and this slice is saved to the
+        // phone. The server keeps the one copy (Rider details → Show password).
+        username, phone: phone.trim(), role: 'delivery',
         companyId: activeCompany.companyId, isAvailable: true, currentLoad: 0,
         maxLoad, rating: 0, totalDeliveries: 0, onTimeRate: 0, status: 'active',
         vehicleType: vehicleType as DummyDeliveryPerson['vehicleType'],

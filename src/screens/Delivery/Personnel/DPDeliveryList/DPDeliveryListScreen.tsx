@@ -9,7 +9,7 @@ import { selectDeliveries, fetchDeliveries } from '../../Admin/AssignDeliveries/
 import type { DPDeliveriesStackParamList } from '../../../../navigators/stacks/DPDeliveriesStack';
 import { toIsoDate } from '../../../../models/reportModel';
 import { THEME, STATUS_CONFIG, PRIORITY_CONFIG } from '../../../../utils/theme';
-import { DP_BRAND } from '../../../../utils/deliveryTheme';
+import { DP_BRAND, DP_TAB_HEADER } from '../../../../utils/deliveryTheme';
 import Toast from 'react-native-toast-message';
 import { Alert } from '../../../../utils/alert';
 import { completedOn, riderNextAction, type RiderAction } from '../../../../models/deliveryFlowModel';
@@ -343,32 +343,14 @@ const DPDeliveryListScreen: React.FC<Props> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: DP_BRAND.primary,
-  },
+  // The shared rider tab header (deliveryTheme: DP_TAB_HEADER).
+  container: DP_TAB_HEADER.screen,
 
   // Header
-  header: {
-    backgroundColor: DP_BRAND.primary,
-  },
-  headerContent: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 18,
-  },
-  headerTitle: {
-    ...THEME.typography.h1,
-    color: DP_BRAND.white,
-  },
-  headerSubtitle: {
-    ...THEME.typography.bodySm,
-    color: DP_BRAND.headerTextSecondary,
-    marginTop: 3,
-  },
+  header: DP_TAB_HEADER.bar,
+  headerContent: DP_TAB_HEADER.row,
+  headerTitle: DP_TAB_HEADER.title,
+  headerSubtitle: DP_TAB_HEADER.subtitle,
   headerBadge: {
     flexDirection: 'row',
     alignItems: 'center',

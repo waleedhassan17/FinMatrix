@@ -80,13 +80,16 @@ class LocationService {
   private _lastPosition: LocationData | null = null;
   private _lastSentPosition: LocationData | null = null;
   private _permissionGranted = false;
-  private _backgroundGranted = false;
+  /** False once the rider has refused for good: only Settings can turn it on. */
+  private _canAskAgain = true;
+  /** Bumped by stopAll, so a start begun before a sign-out cannot finish after it. */
+  private _session = 0;
   private _listeners: Set<LocationListener> = new Set();
 
   get isTracking() { return this._isTracking; }
   get lastPosition() { return this._lastPosition; }
   get permissionGranted() { return this._permissionGranted; }
-  get backgroundGranted() { return this._backgroundGranted; }
+  get canAskAgain() { return this._canAskAgain; }
 
   addListener(fn: LocationListener): () => void {
     this._listeners.add(fn);
@@ -97,23 +100,45 @@ class LocationService {
     this._listeners.forEach(fn => fn(data));
   }
 
-  /** Request foreground (required) and background (best-effort) permissions. */
+  /**
+   * Ask for location "while using the app" — all that tracking needs.
+   *
+   * Tracking runs as a foreground service with a notification ("FinMatrix — On
+   * Delivery"), started while the app is on screen. Android lets such a
+   * service keep reading location with the phone locked or the app in the
+   * background on the while-in-use permission alone (expo-location's
+   * startLocationUpdatesAsync requires background permission only WITHOUT a
+   * foreground service).
+   *
+   * This used to ask for background location ("Allow all the time") straight
+   * after. On Android 11+ that cannot be a dialog: the system sent the rider to
+   * its Location permission settings page right after they had allowed
+   * location, on every duty start and every delivery opened. It also made
+   * Google Play demand a background-location declaration with a video.
+   * ACCESS_BACKGROUND_LOCATION is no longer in the manifest.
+   */
   async requestPermission(): Promise<boolean> {
     if (!TRACKING_ENABLED) return true; // no prompt while tracking is disabled
     try {
       const fg = await Location.requestForegroundPermissionsAsync();
       this._permissionGranted = fg.status === 'granted';
-      if (this._permissionGranted) {
-        try {
-          const bg = await Location.requestBackgroundPermissionsAsync();
-          this._backgroundGranted = bg.status === 'granted';
-        } catch {
-          this._backgroundGranted = false;
-        }
-      }
+      this._canAskAgain = fg.canAskAgain !== false;
       return this._permissionGranted;
     } catch {
       this._permissionGranted = false;
+      return false;
+    }
+  }
+
+  /** Whether location is allowed right now. Never shows a prompt. */
+  async hasPermission(): Promise<boolean> {
+    if (!TRACKING_ENABLED) return true;
+    try {
+      const fg = await Location.getForegroundPermissionsAsync();
+      this._permissionGranted = fg.status === 'granted';
+      this._canAskAgain = fg.canAskAgain !== false;
+      return this._permissionGranted;
+    } catch {
       return false;
     }
   }
@@ -183,8 +208,12 @@ class LocationService {
     // with it, silently taking the rider off the monitor.
     this._trackers += 1;
     if (this._isTracking) return;
+    // The permission dialog can still be open when the rider is signed out (a
+    // reset or a deactivation ends the session from the server's side). What
+    // follows must not run for a session that has ended.
+    const session = this._session;
     const granted = await this.requestPermission();
-    if (!granted) return;
+    if (!granted || session !== this._session) return;
     this._isTracking = true;
 
     // Immediate first fix so the map populates and admin sees us online.
@@ -199,7 +228,7 @@ class LocationService {
 
     try {
       const already = await Location.hasStartedLocationUpdatesAsync(BACKGROUND_LOCATION_TASK).catch(() => false);
-      if (!already) {
+      if (!already && session === this._session) {
         await Location.startLocationUpdatesAsync(BACKGROUND_LOCATION_TASK, {
           accuracy: Location.Accuracy.High,
           timeInterval: intervalMs,
@@ -224,6 +253,23 @@ class LocationService {
     // Only the last holder actually stops it. See startTracking.
     this._trackers = Math.max(0, this._trackers - 1);
     if (this._trackers > 0) return;
+    await this.halt();
+  }
+
+  /**
+   * Stop tracking whoever holds it: the rider is signing out. Screens stop only
+   * what they started, and a tab root is never unmounted while signed in, so
+   * without this the notification and the location updates outlived the
+   * session — and the next fix went out with no one signed in.
+   */
+  async stopAll(): Promise<void> {
+    this._session += 1;
+    this._trackers = 0;
+    this._lastSentPosition = null;
+    await this.halt();
+  }
+
+  private async halt(): Promise<void> {
     this._isTracking = false;
     if (this._heartbeat) {
       clearInterval(this._heartbeat);

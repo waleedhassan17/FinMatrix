@@ -112,6 +112,22 @@ export const resetPersonnelPasswordAPI = async (userId: string): Promise<any> =>
   }
 };
 
+/**
+ * The rider's sign-in, shown again: the server keeps an encrypted copy of the
+ * password it issued and records every time it is shown. `password` is null
+ * when it holds none (accounts made before it kept one) — reset then.
+ */
+export const revealPersonnelCredentialAPI = async (
+  userId: string,
+): Promise<{ userId: string; username: string | null; password: string | null }> => {
+  try {
+    const response = await api.get(`/delivery-personnel/${userId}/credential`);
+    return response.data?.data ?? response.data;
+  } catch (e: any) {
+    throw new Error(extractErrorMessage(e));
+  }
+};
+
 // ─── Deliveries - Admin ─────────────────────────────
 
 export const getDeliveriesAPI = async (params: any = {}): Promise<any> => {

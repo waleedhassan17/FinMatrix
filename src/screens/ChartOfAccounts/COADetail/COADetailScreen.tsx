@@ -149,8 +149,11 @@ const COADetailScreen: React.FC = () => {
 
   if (!account) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <View style={styles.centered}>
+      // The navy frame, as the account itself has: a light page here left the
+      // status bar's white icons on a white strip.
+      <SafeAreaView style={[styles.container, { backgroundColor: HEADER_NAVY[0] }]} edges={['top']}>
+        <ReportHeader title="Account Detail" subtitle="Ledger account" onBack={() => navigation.goBack()} backLabel="Back" />
+        <View style={[styles.centered, { backgroundColor: colors.background }]}>
           <Text style={styles.notFound}>Account not found</Text>
           <TouchableOpacity onPress={() => navigation.goBack()}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}><Feather name="arrow-left" size={17} color={colors.actionGreen} style={{ marginRight: 2 }} /><Text style={styles.goBack}>Go Back</Text></View>

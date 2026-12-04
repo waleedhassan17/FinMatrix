@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar, Image, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/useReduxHooks';
@@ -16,7 +15,7 @@ import type { DPProfileStackParamList } from '../../../../navigators/stacks/DPPr
 import { Alert } from '../../../../utils/alert';
 import { toIsoDate } from '../../../../models/reportModel';
 import { THEME } from '../../../../utils/theme';
-import { DP_BRAND } from '../../../../utils/deliveryTheme';
+import { DP_BRAND, DP_TAB_HEADER } from '../../../../utils/deliveryTheme';
 
 type Props = NativeStackScreenProps<DPProfileStackParamList, 'DPProfile'>;
 
@@ -75,20 +74,13 @@ const DPProfileScreen: React.FC<Props> = ({ navigation }) => {
     <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar barStyle="light-content" backgroundColor={DP_BRAND.primary} />
 
-      {/* Header with Gradient */}
-      {/* Light-to-dark, matching every other rider header — this one ran the
-          other way. */}
-      <LinearGradient
-        colors={[DP_BRAND.primary, DP_BRAND.primaryDark]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.headerGradient}
-      >
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>My Profile</Text>
-          {/* The bell that sat here did nothing: riders have no notifications
-              screen. Removed rather than left as a dead button. */}
-        </View>
+      {/* Header — the rider tab header every rider tab shares (deliveryTheme:
+          DP_TAB_HEADER). This screen's root was grey, so the strip under the
+          status bar was grey too and its white clock and battery invisible. */}
+      <View style={styles.headerBand}>
+        {/* The bell that sat here did nothing: riders have no notifications
+            screen. Removed rather than left as a dead button. */}
+        <Text style={styles.headerTitle}>My Profile</Text>
 
         {/* Profile Section inside gradient */}
         <View style={styles.profileHeaderSection}>
@@ -118,7 +110,7 @@ const DPProfileScreen: React.FC<Props> = ({ navigation }) => {
             </View>
           </View>
         </View>
-      </LinearGradient>
+      </View>
 
       <ScrollView 
         style={styles.scrollView}
@@ -298,40 +290,15 @@ const DPProfileScreen: React.FC<Props> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: THEME.colors.background,
-  },
-
-  // Gradient Header
-  headerGradient: {
-    paddingBottom: 24,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-  },
-  headerTitle: {
-    ...THEME.typography.h3,
-    color: THEME.colors.neutral0,
-  },
-  headerIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  // The shared rider tab header (deliveryTheme: DP_TAB_HEADER).
+  container: DP_TAB_HEADER.screen,
+  headerBand: DP_TAB_HEADER.bar,
+  headerTitle: { ...DP_TAB_HEADER.title, marginBottom: 16 },
 
   // Profile Header Section
   profileHeaderSection: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 20,
     gap: 16,
   },
   avatarRing: {
@@ -380,14 +347,16 @@ const styles = StyleSheet.create({
   },
   userEmail: {
     ...THEME.typography.bodySm,
-    color: 'rgba(255,255,255,0.8)',
+    color: DP_BRAND.headerTextSecondary,
     marginBottom: 8,
   },
   roleBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    // The dark overlay every rider header pill uses: a white label on it clears
+    // AA over the green, and on the white-alpha one it did not (deliveryTheme).
+    backgroundColor: DP_BRAND.headerOverlaySolid,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: THEME.radius.full,

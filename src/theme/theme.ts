@@ -218,6 +218,13 @@ const colors = {
   brandRed: palette.brandRed,
   brandCanvas: palette.brandCanvas,
 
+  // Receipt roll — consumed by the receipt print only (utils/receiptHtml.ts;
+  // the web's ReceiptPdf.tsx takes the same pair). A thermal printer has one
+  // ink: pure black, not textPrimary's slate, which its head dithers into
+  // speckled strokes.
+  receiptInk: '#000000',
+  receiptPaper: '#FFFFFF',
+
   // ───────────────────────────────────────────────
   // Backward compatibility tokens (preserved)
   // ───────────────────────────────────────────────
@@ -544,12 +551,10 @@ export const rampSteps = (count: number, ramp: readonly string[] = AGING_RAMP): 
  */
 export const HEADER_BG = '#111D28';
 
-/**
- * The header's bottom corner. Matches AUTH.header.radius, so a sign-in header
- * and an app header are the same shape as well as the same colour — they were
- * 26 and 22, which reads as sloppy rather than as a choice.
- */
-export const HEADER_RADIUS = 26;
+// No corner radius: every header — sign-in, admin, rider — ends in a straight
+// edge (2026-12-05). The rounded bottom corners left grey notches against the
+// page and were the one shape the sign-in pages and the rider headers did not
+// share.
 export const HEADER_NAVY = [HEADER_BG, HEADER_BG] as const;
 
 // ───────────────────────────────────────────────

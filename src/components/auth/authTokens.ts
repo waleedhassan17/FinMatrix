@@ -26,7 +26,7 @@
 // on buttons or trust badges. Navy marks the brand bar and the one primary
 // action; status colours state facts only. Long forms pin their action bar.
 
-import { HEADER_BG, HEADER_RADIUS, THEME } from '../../theme';
+import { HEADER_BG, THEME } from '../../theme';
 
 const { colors } = THEME;
 
@@ -41,7 +41,6 @@ export const AUTH = {
     subtitle: 'rgba(255,255,255,0.68)',
     eyebrow: 'rgba(255,255,255,0.78)',
     stepOff: 'rgba(255,255,255,0.22)',
-    radius: HEADER_RADIUS,
   },
 
   // Sign-in pages are white: the fields sit on the page.

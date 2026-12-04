@@ -21,7 +21,25 @@ import type { TrendPoint } from '../../../models/analyticsDashboardModel';
  * server as "lastIdx is not defined" — fails here instead of in the app.
  */
 
-const render = (points: TrendPoint[] | null) => {
+// The card draws the five calendar months ending TODAY, and the fixtures below
+// name real months ('Aug 26'). On the real clock they slid out of the window a
+// month at a time: in December 2026 July fell out, and "two months" became one.
+// So "today" is the month the fixtures were written in. Only Date is faked;
+// timers stay real.
+const FIXTURE_TODAY = new Date(2026, 7, 20); // 20 Aug 2026 → window Apr–Aug 26
+beforeAll(() => {
+  jest.useFakeTimers({
+    now: FIXTURE_TODAY,
+    doNotFake: [
+      'hrtime', 'nextTick', 'performance', 'queueMicrotask',
+      'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback',
+      'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout',
+    ],
+  });
+});
+afterAll(() => jest.useRealTimers());
+
+const render =(points: TrendPoint[] | null) => {
   let tree!: renderer.ReactTestRenderer;
   act(() => {
     tree = renderer.create(<RevenueTrendCard points={points} />);
@@ -113,12 +131,11 @@ describe('RevenueTrendCard — the chart is the calendar, not the data', () => {
     // Disabled === no data. Four quiet months, and the one that earned.
     expect(cols.filter(c => c.props.accessibilityState.disabled)).toHaveLength(WINDOW_MONTHS - 1);
 
-    // Found by LABEL, not by index. The window is the five months ending
-    // today, so where 'Aug 26' sits depends on when the suite runs: it was the
-    // rightmost slot through August 2026 and moved along on 1 September, which
-    // is what used to break this test every month. The component was right the
-    // whole time — a series that ends before the current month is the normal
-    // case, since this month has usually earned nothing yet.
+    // Found by LABEL, not by index: which slot a month occupies is the
+    // calendar's business, not this assertion's. (An index check broke on
+    // 1 September 2026, when 'Aug 26' moved along a slot; the suite's clock is
+    // pinned now as well.) A series that ends before the current month is the
+    // normal case, since this month has usually earned nothing yet.
     const earned = cols.filter(c => !c.props.accessibilityState.disabled);
     expect(earned).toHaveLength(1);
     expect(earned[0].props.accessibilityLabel).toContain('Aug');

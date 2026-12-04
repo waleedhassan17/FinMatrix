@@ -159,10 +159,22 @@ api.interceptors.response.use(
         code === 'COMPANY_SUSPENDED'
       ) {
         emitCompanyStatusStale();
+      } else if (isAuthRoute) {
+        // Refused AT sign-in (a locked seat, a deactivated rider): there is no
+        // session to end. The sign-in screen shows the server's message; the
+        // sign-out below would have thrown the rider back to onboarding.
       } else if (code === 'RIDER_SEAT_LOCKED') {
         emitRiderSeatLocked(
           body?.error?.message ??
             "Your company's plan doesn't include your rider seat right now. Ask your manager.",
+        );
+      } else if (code === 'RIDER_DEACTIVATED') {
+        // The owner deactivated this rider while they were signed in. Same
+        // as a locked seat: nothing works until the owner acts, so sign out
+        // and say why.
+        emitRiderSeatLocked(
+          body?.error?.message ??
+            'Your rider account has been deactivated. Ask your manager to reactivate it.',
         );
       }
     }

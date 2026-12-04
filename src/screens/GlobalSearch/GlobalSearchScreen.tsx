@@ -7,7 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import type { NavigationProp } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
-import { THEME, HEADER_NAVY, HEADER_RADIUS } from '../../theme';
+import { THEME, HEADER_NAVY } from '../../theme';
 import { ReportContainer, BackButton } from '../../components/reports/ReportUI';
 import EmptyState from '../../components/shared/EmptyState';
 import { useAppDispatch, useAppSelector } from '../../hooks/useReduxHooks';
@@ -346,8 +346,6 @@ const s = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm + 2,
     paddingBottom: spacing.md + 2,
-    borderBottomLeftRadius: HEADER_RADIUS,
-    borderBottomRightRadius: HEADER_RADIUS,
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   field: {

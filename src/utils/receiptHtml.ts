@@ -7,6 +7,7 @@
 // already wrapped them), so the content is exactly lines × line height. The
 // roll then ends where the receipt does, with no blank tail.
 
+import { THEME } from '../theme/theme';
 import { RECEIPT_COLUMNS, RECEIPT_WIDTH, type ReceiptSize } from './documentPaper';
 import type { ReceiptLine } from './receiptLines';
 
@@ -52,7 +53,7 @@ export function buildReceiptHtml(lines: ReceiptLine[], size: ReceiptSize, title 
     <title>${esc(title)}</title>
     <style>
       @page { size: ${width}pt ${height}pt; margin: 0; }
-      html, body { margin: 0; padding: 0; background: #FFFFFF; }
+      html, body { margin: 0; padding: 0; background: ${THEME.colors.receiptPaper}; }
       .roll {
         width: ${width}pt;
         padding: ${PAD_TOP}pt ${MARGIN[size]}pt 0;
@@ -60,7 +61,7 @@ export function buildReceiptHtml(lines: ReceiptLine[], size: ReceiptSize, title 
         font-family: 'Roboto Mono', Menlo, 'Droid Sans Mono', 'Courier New', monospace;
         font-size: ${fontSize}pt;
         line-height: ${lineHeight}pt;
-        color: #000000;
+        color: ${THEME.colors.receiptInk};
       }
       .l { height: ${lineHeight}pt; white-space: pre; overflow: hidden; }
       .b { font-weight: 700; }

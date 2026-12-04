@@ -75,9 +75,13 @@ const DPDeliveryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
 
   useEffect(() => {
     if (!isActiveDelivery) return;
+    let cancelled = false;
 
-    locationService.startTracking(30_000);
-    setIsTracking(true);
+    // The chip shows what the tracker actually did. It used to turn on before
+    // tracking started, and stayed on when location was refused.
+    void locationService.startTracking(30_000).then(() => {
+      if (!cancelled) setIsTracking(locationService.isTracking);
+    });
 
     const pulse = Animated.loop(
       Animated.sequence([
@@ -88,6 +92,7 @@ const DPDeliveryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
     pulse.start();
 
     return () => {
+      cancelled = true;
       pulse.stop();
       locationService.stopTracking();
       setIsTracking(false);

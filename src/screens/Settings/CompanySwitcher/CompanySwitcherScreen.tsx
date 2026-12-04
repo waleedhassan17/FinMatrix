@@ -2,7 +2,7 @@ import React, { useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity, Alert
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ReportContainer, ReportHeader } from '../../../components/reports/ReportUI';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Feather } from '@expo/vector-icons';
@@ -94,15 +94,10 @@ const CompanySwitcherScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={s.safe} edges={['top']}>
-      {/* Header */}
-      <View style={s.header}>
-        <TouchableOpacity onPress={() => nav.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Feather name="arrow-left" size={22} color={P.text} />
-        </TouchableOpacity>
-        <Text style={s.headerTitle}>Companies</Text>
-        <View style={{ width: 22 }} />
-      </View>
+    <ReportContainer>
+      {/* The navy header every screen has. A white one here left the status
+          bar's white icons on a white strip, invisible. */}
+      <ReportHeader title="Companies" onBack={() => nav.goBack()} />
 
       <FlatList
         data={companies}
@@ -124,28 +119,13 @@ const CompanySwitcherScreen: React.FC = () => {
           </Text>
         }
       />
-    </SafeAreaView>
+    </ReportContainer>
   );
 };
 
 export default CompanySwitcherScreen;
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: P.pageBg },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    backgroundColor: P.card,
-    borderBottomWidth: 1,
-    borderBottomColor: P.divider,
-  },
-  headerTitle: {
-    ...typography.h3,
-    color: P.text,
-  },
   list: { padding: spacing.md, paddingBottom: spacing.xxl },
   empty: {
     ...typography.bodySm,

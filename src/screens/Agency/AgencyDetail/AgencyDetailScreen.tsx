@@ -19,7 +19,7 @@ import {
 } from 'react-native';
 import { Alert } from '../../../utils/alert';
 import { Feather } from '@expo/vector-icons';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { HeaderAction, ReportContainer, ReportHeader } from '../../../components/reports/ReportUI';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -407,30 +407,31 @@ const AgencyDetailScreen: React.FC = () => {
 
   if (!agency) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
+      <ReportContainer>
+        <ReportHeader title="Agency" onBack={() => navigation.goBack()} />
         <View style={styles.center}>
           <Text style={styles.emptyText}>Agency not found</Text>
           <CustomButton title="Go Back" onPress={() => navigation.goBack()} variant="secondary" size="md" />
         </View>
-      </SafeAreaView>
+      </ReportContainer>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} activeOpacity={0.7}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}><Feather name="arrow-left" size={17} color={colors.secondary} style={{ marginRight: 2 }} /><Text style={styles.backBtn}>Back</Text></View>
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>{agency.name}</Text>
-        <CustomButton
-          title="Edit"
-          onPress={() => navigation.navigate('AgencyForm', { agencyId: agency.id })}
-          variant="text"
-          size="sm"
-        />
-      </View>
+    <ReportContainer>
+      {/* The navy header every screen has. A white one here left the status
+          bar's white icons on a white strip, invisible. */}
+      <ReportHeader
+        title={agency.name}
+        onBack={() => navigation.goBack()}
+        right={
+          <HeaderAction
+            label="Edit"
+            icon="edit-2"
+            onPress={() => navigation.navigate('AgencyForm', { agencyId: agency.id })}
+          />
+        }
+      />
 
       {/* Info Card */}
       <View style={styles.infoCard}>
@@ -491,7 +492,7 @@ const AgencyDetailScreen: React.FC = () => {
       )}
       {activeTab === 'deliveries' && <DeliveriesTab agencyName={agency.name} />}
       {activeTab === 'analytics' && <AnalyticsTab agencyId={agency.id} />}
-    </SafeAreaView>
+    </ReportContainer>
   );
 };
 
@@ -499,20 +500,6 @@ const AgencyDetailScreen: React.FC = () => {
 // STYLES
 // ═══════════════════════════════════════════════════════
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xs,
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  backBtn: { ...typography.labelLg, color: colors.secondary },
-  headerTitle: { ...typography.h3, color: colors.textPrimary, flex: 1, textAlign: 'center' },
 
   // ── Info Card ─────────────────────────────────────
   infoCard: {

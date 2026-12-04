@@ -158,7 +158,6 @@ export const mapDeliveryPerson = (
     displayName,
     username: raw.username ?? raw.email?.split('@')[0] ?? '',
     email: raw.email ?? '',
-    password: raw.password ?? '',
     phone: raw.phone ?? raw.phoneNumber ?? '',
     role: 'delivery',
     companyId: raw.companyId ?? raw.company ?? '',

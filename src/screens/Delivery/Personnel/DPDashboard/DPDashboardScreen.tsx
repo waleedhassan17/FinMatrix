@@ -8,14 +8,15 @@ import {
   Animated,
   StatusBar,
   RefreshControl,
-  ActivityIndicator
+  ActivityIndicator,
+  AppState,
+  Linking
 } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { Alert } from '../../../../utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/useReduxHooks';
 import { selectUser } from '../../../Auth/authSlice';
@@ -33,7 +34,7 @@ import { riderDayStats, riderNextAction, riderQueue } from '../../../../models/d
 import { updateDeliveryExecutionStatus } from '../DPDeliveryDetail/dpDeliveryDetailSlice';
 import type { DPDashboardStackParamList } from '../../../../navigators/stacks/DPDashboardStack';
 import { THEME, STATUS_CONFIG, PRIORITY_CONFIG } from '../../../../utils/theme';
-import { DP_BRAND } from '../../../../utils/deliveryTheme';
+import { DP_BRAND, DP_TAB_HEADER } from '../../../../utils/deliveryTheme';
 import { locationService } from '../../../../services/locationService';
 
 /** How many of the rider's jobs the dashboard shows before "See all". */
@@ -77,6 +78,12 @@ const DPDashboardScreen: React.FC = () => {
   const userId = user?.uid ?? '';
 
   const [isGpsTracking, setIsGpsTracking] = useState(false);
+  // On duty, but the rider has not allowed location: say so in the header
+  // rather than leave the GPS chip silently missing.
+  const [locationOff, setLocationOff] = useState(false);
+  // Bumped to try tracking again: after the rider allows location from the
+  // chip, or comes back from Settings with it allowed.
+  const [locationRetry, setLocationRetry] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [isTogglingDuty, setIsTogglingDuty] = useState(false);
   const gpsAnim = useRef(new Animated.Value(1)).current;
@@ -170,8 +177,14 @@ const DPDashboardScreen: React.FC = () => {
     let cancelled = false;
     (async () => {
       if (isOnDuty) {
+        // Already holding the tracker from an earlier pass. Starting again
+        // would take a second hold, and going off duty releases only one.
+        if (startedTrackingRef.current) return;
+        // "While using the app" only — the system's own dialog, nothing more
+        // (locationService.requestPermission).
         const granted = await locationService.requestPermission();
         if (cancelled) return;
+        setLocationOff(!granted);
         if (granted) {
           await locationService.startTracking();
           startedTrackingRef.current = true;
@@ -179,14 +192,53 @@ const DPDashboardScreen: React.FC = () => {
         } else {
           setIsGpsTracking(false);
         }
-      } else if (startedTrackingRef.current) {
-        await locationService.stopTracking();
-        startedTrackingRef.current = false;
-        if (!cancelled) setIsGpsTracking(false);
+      } else {
+        setLocationOff(false);
+        if (startedTrackingRef.current) {
+          await locationService.stopTracking();
+          startedTrackingRef.current = false;
+          if (!cancelled) setIsGpsTracking(false);
+        }
       }
     })();
     return () => { cancelled = true; };
-  }, [dutyKnown, isOnDuty]);
+  }, [dutyKnown, isOnDuty, locationRetry]);
+
+  // Back from Settings with location now allowed: start tracking without
+  // making the rider toggle duty again. Listens only while location is off,
+  // and only checks — never prompts, so a refusal cannot bounce straight back
+  // into another dialog.
+  useEffect(() => {
+    if (!locationOff) return;
+    const sub = AppState.addEventListener('change', state => {
+      if (state !== 'active') return;
+      void locationService.hasPermission().then(ok => {
+        if (ok) setLocationRetry(n => n + 1);
+      });
+    });
+    return () => sub.remove();
+  }, [locationOff]);
+
+  /** The "Location off" chip: ask again while Android allows it, else point to Settings. */
+  const handleLocationOff = useCallback(async () => {
+    if (locationService.canAskAgain) {
+      const granted = await locationService.requestPermission();
+      if (granted) {
+        setLocationRetry(n => n + 1);
+        return;
+      }
+      if (locationService.canAskAgain) return;
+    }
+    Alert.alert(
+      'Location is off',
+      'While you are on duty, FinMatrix shares your location with your dispatcher so they can see your deliveries on the way. ' +
+        'In Settings, open Permissions → Location and choose "Allow only while using the app".',
+      [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Open Settings', onPress: () => { void Linking.openSettings(); } },
+      ],
+    );
+  }, []);
 
   /**
    * Put the rider on or off duty. Asks the server for the state the rider
@@ -199,8 +251,10 @@ const DPDashboardScreen: React.FC = () => {
     setIsTogglingDuty(true);
     try {
       await dispatch(setMyAvailability({ userId, isAvailable: next })).unwrap();
-      if (!next) {
-        // Off duty → stop sharing location immediately.
+      if (!next && startedTrackingRef.current) {
+        // Off duty → stop sharing location immediately. Only a hold this
+        // screen took: releasing one it never took would stop the tracker
+        // a delivery in progress holds.
         await locationService.stopTracking();
         startedTrackingRef.current = false;
         setIsGpsTracking(false);
@@ -285,19 +339,13 @@ const DPDashboardScreen: React.FC = () => {
     <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar barStyle="light-content" backgroundColor={DP_BRAND.primary} />
 
-      {/* Header */}
-      <LinearGradient
-        colors={[DP_BRAND.primary, DP_BRAND.primaryDark]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.header}
-      >
-        <View style={styles.headerTopRow}>
-          <View style={styles.headerLeft}>
-            <Text style={styles.greeting}>{getGreeting().toUpperCase()}</Text>
-            <Text style={styles.userName} numberOfLines={1}>{displayName}</Text>
-          </View>
-        </View>
+      {/* Header — the rider tab header every rider tab shares (deliveryTheme:
+          DP_TAB_HEADER): flat green from under the clock, straight edge. It
+          was a gradient with rounded corners whose cut-outs showed a second
+          green. */}
+      <View style={styles.header}>
+        <Text style={styles.greeting}>{getGreeting()}</Text>
+        <Text style={styles.userName} numberOfLines={1}>{displayName}</Text>
 
         <View style={styles.headerMetaRow}>
           <View style={styles.dateBadge}>
@@ -310,6 +358,18 @@ const DPDashboardScreen: React.FC = () => {
                 <Animated.View style={[styles.gpsTrackingDot, { opacity: gpsAnim }]} />
                 <Text style={styles.gpsTrackingText}>GPS Active</Text>
               </View>
+            )}
+            {isOnDuty && locationOff && !isGpsTracking && (
+              <TouchableOpacity
+                style={styles.gpsTrackingPill}
+                onPress={handleLocationOff}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Location is off. Tap to turn it on"
+              >
+                <View style={[styles.gpsTrackingDot, styles.locationOffDot]} />
+                <Text style={styles.gpsTrackingText}>Location off</Text>
+              </TouchableOpacity>
             )}
             {/* A switch that shows the SAVED state: the label is where the
                 rider is now, the knob flips only once the server agrees. */}
@@ -333,7 +393,7 @@ const DPDashboardScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
         </View>
-      </LinearGradient>
+      </View>
 
       <ScrollView
         style={styles.scrollView}
@@ -606,49 +666,26 @@ const DPDashboardScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: DP_BRAND.primary
-  },
-
-  // Header (gradient)
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 22,
-    borderBottomLeftRadius: THEME.radius.xxl,
-    borderBottomRightRadius: THEME.radius.xxl,
-    shadowColor: DP_BRAND.primaryDark,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.28,
-    shadowRadius: 12,
-    elevation: 6
-  },
-  headerTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center'
-  },
-  headerLeft: { flex: 1, marginRight: 12 },
+  // The shared rider tab header (deliveryTheme: DP_TAB_HEADER).
+  container: DP_TAB_HEADER.screen,
+  header: DP_TAB_HEADER.bar,
+  // Sentence case, as every label in the app: the uppercase, letter-spaced
+  // overline it replaces read as another product's header. Solid white, not
+  // the 92% token: on the brand green every point of contrast counts.
   greeting: {
-    ...THEME.typography.overline,
-    // Solid white, not the 92% token: at 11px on the brand green every point of
-    // contrast counts, and this is the smallest text on the header.
+    ...DP_TAB_HEADER.subtitle,
     color: DP_BRAND.white,
-    letterSpacing: 1,
-    marginBottom: 4
+    marginTop: 0,
+    marginBottom: 2
   },
-  userName: {
-    ...THEME.typography.h1,
-    color: DP_BRAND.white
-  },
+  userName: DP_TAB_HEADER.title,
 
   // Header meta row
   headerMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 18
+    marginTop: 14
   },
   dateBadge: {
     flexDirection: 'row',
@@ -700,14 +737,14 @@ const styles = StyleSheet.create({
   },
   dutyKnobOn: { alignSelf: 'flex-end' },
   dutyBusy: { transform: [{ scale: 0.6 }] },
+  // The same dark overlay as the date and duty pills: a green-on-green chip
+  // with pale green text all but disappeared on the header.
   gpsTrackingPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(22, 163, 74, 0.22)',
-    borderWidth: 1,
-    borderColor: 'rgba(22, 163, 74, 0.5)',
+    backgroundColor: DP_BRAND.headerOverlaySolid,
     paddingHorizontal: 11,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: THEME.radius.full,
     gap: 6
   },
@@ -715,11 +752,14 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 3.5,
-    backgroundColor: THEME.colors.success
+    backgroundColor: THEME.colors.successLighter
   },
+  // Amber, the attention colour on a dark surface: the one header state that
+  // asks the rider to act.
+  locationOffDot: { backgroundColor: THEME.form.summaryPanel.caution },
   gpsTrackingText: {
     ...THEME.typography.labelSm,
-    color: THEME.colors.successLighter
+    color: DP_BRAND.white
   },
 
   // Scroll

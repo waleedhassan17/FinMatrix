@@ -23,7 +23,7 @@
 //            primaryDark as text on primarySoft .... 4.54
 //
 //   FAILS    white button label 15px/600 on primary  3.45  ← known exception
-//            white greeting 11px/600 on primary .... 3.45  ← known exception
+//            white greeting 13px on primary ........ 3.45  ← known exception
 //
 // Those two cannot be fixed without changing the colour, so they are recorded
 // here rather than quietly tolerated, and deliveryTheme.test.ts excludes them
@@ -34,6 +34,9 @@
 // separate, pre-existing failure — the pills were 3.86–4.33:1 on the old teal,
 // below AA before this change — and it is also what the screenshot shows: its
 // "Off Duty" pill is darker than the header, not lighter.
+
+import type { TextStyle, ViewStyle } from 'react-native';
+import { THEME } from './theme';
 
 export const DP_BRAND = {
   // Core brand ramp
@@ -56,3 +59,36 @@ export const DP_BRAND = {
 } as const;
 
 export type DPBrand = typeof DP_BRAND;
+
+// ─── The rider tab header ───────────────────────────────
+// One header for the four rider tabs — Dashboard, Deliveries, Inventory,
+// Profile: flat brand green with a straight bottom edge. The strip under the
+// status bar is the screen's own green root (a SafeAreaView with the top edge),
+// so the white clock and battery always sit on green.
+//
+// My Deliveries is the reference the others were brought to (2026-12-05).
+// Before, Dashboard had a gradient with rounded corners whose cut-outs showed a
+// different green, and Profile left the status bar strip grey — white icons on
+// a white strip, invisible.
+export const DP_TAB_HEADER: {
+  /** The screen root: green, so the status-bar strip is green. */
+  screen: ViewStyle;
+  /** The header band itself. */
+  bar: ViewStyle;
+  /** Title on the left, one control on the right. */
+  row: ViewStyle;
+  title: TextStyle;
+  subtitle: TextStyle;
+} = {
+  screen: { flex: 1, backgroundColor: DP_BRAND.primary },
+  bar: {
+    backgroundColor: DP_BRAND.primary,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 18,
+  },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  title: { ...THEME.typography.h1, color: DP_BRAND.white },
+  subtitle: { ...THEME.typography.bodySm, color: DP_BRAND.headerTextSecondary, marginTop: 3 },
+};
+

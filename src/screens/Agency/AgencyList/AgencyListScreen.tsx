@@ -251,8 +251,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.xs,
     paddingBottom: spacing.md,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
   },
   headerLeft: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   backBtn: { marginRight: spacing.xxs, padding: spacing.xxs / 2 },

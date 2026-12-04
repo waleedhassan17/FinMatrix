@@ -19,7 +19,7 @@ import {
 import type { DPInventoryStackParamList } from '../../../../navigators/stacks/DPInventoryStack';
 import { Feather } from '@expo/vector-icons';
 import { THEME } from '../../../../utils/theme';
-import { DP_BRAND } from '../../../../utils/deliveryTheme';
+import { DP_BRAND, DP_TAB_HEADER } from '../../../../utils/deliveryTheme';
 
 type Props = NativeStackScreenProps<DPInventoryStackParamList, 'DPInventory'>;
 
@@ -341,33 +341,14 @@ const DPInventoryScreen: React.FC<Props> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: DP_BRAND.primary,
-  },
+  // The shared rider tab header (deliveryTheme: DP_TAB_HEADER).
+  container: DP_TAB_HEADER.screen,
 
   // Header
-  header: {
-    backgroundColor: DP_BRAND.primary,
-  },
-  headerContent: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 18,
-  },
-  headerTitle: {
-    ...THEME.typography.h1,
-    color: DP_BRAND.white,
-    letterSpacing: -0.5,
-  },
-  headerSubtitle: {
-    ...THEME.typography.bodySm,
-    color: DP_BRAND.headerTextSecondary,
-    marginTop: 3,
-  },
+  header: DP_TAB_HEADER.bar,
+  headerContent: DP_TAB_HEADER.row,
+  headerTitle: DP_TAB_HEADER.title,
+  headerSubtitle: DP_TAB_HEADER.subtitle,
   shadowBtn: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -9,7 +9,6 @@ import {
   TextInput,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import * as Clipboard from 'expo-clipboard';
 import { Alert } from '../../../utils/alert';
 import { Feather } from '@expo/vector-icons';
 import { THEME } from '../../../utils/theme';
@@ -17,6 +16,7 @@ import { useAppDispatch, useAppSelector } from '../../../hooks/useReduxHooks';
 import { selectUser } from '../../Auth/authSlice';
 import { ReportContainer, ReportHeader } from '../../../components/reports/ReportUI';
 import EmptyState from '../../../components/shared/EmptyState';
+import CredentialsModal from '../../../components/shared/CredentialsModal';
 import CustomButton from '../../../Custom-Components/CustomButton';
 import {
   addUser,
@@ -97,11 +97,6 @@ const UserManagementScreen: React.FC = () => {
     (u: CompanyUser) => currentUser?.uid === u.id,
     [currentUser],
   );
-
-  const copy = async (text: string, label: string) => {
-    await Clipboard.setStringAsync(text);
-    Alert.alert('Copied', `${label} copied to the clipboard.`);
-  };
 
   const toggleRole = (u: CompanyUser) => {
     if (isSelf(u)) {
@@ -380,84 +375,33 @@ const UserManagementScreen: React.FC = () => {
       </Modal>
 
       {/* ── Credentials to hand over ─────────────────────────────────────── */}
-      <Modal
+      {/* A reset reads as a reset, not as "Show login": QA saw the same
+          "Sign-in details" card for both and took the reset for a no-op. */}
+      <CredentialsModal
         visible={!!issued || !!revealed}
-        transparent
-        animationType="fade"
-        onRequestClose={() => {
+        title={
+          issued?.reason === 'reset'
+            ? `New password for ${issued.name ?? 'this user'}`
+            : 'Sign-in details'
+        }
+        message={
+          issued?.reason === 'reset'
+            ? 'The old password no longer works. Hand this one over — you can show it again from this screen.'
+            : issued
+              ? `Give these to ${issued.name ?? 'them'}. You can show them again from this screen.`
+              : 'Read these out to the account holder.'
+        }
+        username={(issued?.username ?? revealed?.username) || null}
+        password={issued?.password ?? revealed?.password ?? null}
+        missingPassword="Not stored — use Reset password to issue a new one."
+        onClose={() => {
           dispatch(dismissIssued());
           dispatch(dismissRevealed());
         }}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            {/* A reset reads as a reset, not as "Show login": QA saw the same
-                "Sign-in details" card for both and took the reset for a no-op. */}
-            <Text style={styles.modalTitle}>
-              {issued?.reason === 'reset'
-                ? `New password for ${issued.name ?? 'this user'}`
-                : 'Sign-in details'}
-            </Text>
-            <Text style={styles.modalSubtitle}>
-              {issued?.reason === 'reset'
-                ? 'The old password no longer works. Hand this one over — you can show it again from this screen.'
-                : issued
-                  ? `Give these to ${issued.name ?? 'them'}. You can show them again from this screen.`
-                  : 'Read these out to the account holder.'}
-            </Text>
-
-            <CredentialRow
-              label="Username"
-              value={(issued?.username ?? revealed?.username) || '—'}
-              onCopy={copy}
-            />
-            <CredentialRow
-              label="Password"
-              value={issued?.password ?? revealed?.password ?? null}
-              onCopy={copy}
-              fallback="Not stored — use Reset password to issue a new one."
-            />
-
-            <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={styles.modalConfirm}
-                onPress={() => {
-                  dispatch(dismissIssued());
-                  dispatch(dismissRevealed());
-                }}
-              >
-                <Text style={styles.modalConfirmText}>Done</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      />
     </ReportContainer>
   );
 };
-
-const CredentialRow: React.FC<{
-  label: string;
-  value: string | null;
-  fallback?: string;
-  onCopy: (text: string, label: string) => void;
-}> = ({ label, value, fallback, onCopy }) => (
-  <View style={styles.credentialRow}>
-    <Text style={styles.fieldLabel}>{label}</Text>
-    {value ? (
-      <TouchableOpacity
-        style={styles.credentialValue}
-        onPress={() => onCopy(value, label)}
-        activeOpacity={0.7}
-      >
-        <Text style={styles.credentialText}>{value}</Text>
-        <Feather name="copy" size={16} color={colors.actionGreen} />
-      </TouchableOpacity>
-    ) : (
-      <Text style={styles.credentialMissing}>{fallback ?? '—'}</Text>
-    )}
-  </View>
-);
 
 const styles = StyleSheet.create({
   list: { padding: spacing.md, backgroundColor: colors.background, flexGrow: 1 },
@@ -587,19 +531,6 @@ const styles = StyleSheet.create({
   },
   modalConfirmDisabled: { opacity: 0.4 },
   modalConfirmText: { ...typography.labelMd, color: colors.neutral0 },
-  credentialRow: { marginBottom: spacing.xs },
-  credentialValue: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: spacing.sm,
-    backgroundColor: colors.neutral50,
-  },
-  credentialText: { ...typography.bodyMd, color: colors.textPrimary },
-  credentialMissing: { ...typography.bodySm, color: colors.textSecondary },
 });
 
 export default UserManagementScreen;

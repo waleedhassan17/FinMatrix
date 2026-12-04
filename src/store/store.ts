@@ -16,6 +16,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import authReducer from '../screens/Auth/authSlice';
 import companyReducer from '../screens/Auth/companySlice';
 import printReducer from './printSlice';
+import { stripRiderPasswords } from './stripRiderPasswords';
 
 // ── App-level slices ──
 import { appContainerSlice } from '../components/app-container/appContainerSlice';
@@ -266,10 +267,12 @@ const persistConfig = {
   // outlive the screen, the session, and any reason to keep them. The same
   // goes for `approvals`, which is server state with nothing worth caching.
   whitelist: ['auth', 'company', 'inventoryApproval', 'createCompany', 'print'],
+  // No rider password is kept on the phone, including any an older build saved.
+  transforms: [stripRiderPasswords],
   stateReconciler: autoMergeLevel2 as any,
 };
 
-const persistedReducer = persistReducer(persistConfig, appReducer);
+const persistedReducer = persistReducer<ReturnType<typeof appReducer>>(persistConfig, appReducer);
 
 export const store = configureStore({
   reducer: persistedReducer,

@@ -144,12 +144,10 @@ There are **two sides**: the **Admin** side (in the main app) and the **Rider** 
 1. **Create Delivery** — pick a customer and items. The customer's shipping address is
    **geocoded** into map coordinates automatically (see §8).
 2. **Assign** — assign one or many deliveries to a rider (manual or **auto‑assign**).
-3. **Delivery Monitor** (the live map) — shows:
-   - **Destination pins** (hollow, status‑colored) = where each delivery must go.
-   - **Truck pins** (filled) = each rider's **live GPS** position.
-   - **Dashed lines** connecting a rider to their destination.
-   - A list view, status filters, and a 30‑second auto‑refresh.
-4. **Track a specific rider** — Delivery Personnel → open a rider → **Track on Map**.
+3. **Delivery Monitor** — the deliveries in progress, with status filters and a
+   30‑second auto‑refresh. Its **Tracking** count shows how many riders are sharing
+   their location, and a **GPS** badge marks a delivery whose rider is. (The live map
+   was removed; there is no "Track on Map".)
 
 ### B. Rider: execute → prove → complete
 In the Delivery app the rider sees their assigned deliveries and moves each through:
@@ -162,8 +160,10 @@ pending → picked_up → in_transit → arrived → (bill photo) → customer c
 - Once delivered, it **leaves the rider's active list**, is **recorded in history**, and
   the delivered quantities go to the admin's **Inventory Approval** queue.
 
-> The rider's phone streams GPS to the server continuously (even in the background /
-> screen locked) while they're on a route — that is what powers the admin's live map.
+> While a rider is **on duty**, their phone shares its location with the server, also
+> with the screen locked: a **"FinMatrix — On Delivery"** notification shows while it
+> does. That is what the monitor's Tracking count and GPS badges show. It stops when
+> they go off duty or sign out.
 
 ---
 
@@ -188,11 +188,14 @@ The maps and tracking are real (Google Maps + GPS), and need a few one‑time se
 ### Mobile build (important)
 - **Background GPS tracking and Google Maps do NOT work in Expo Go.** You must run a
   **dev or production build**: `npx expo prebuild` then `eas build` (or `npx expo run:android`).
-- On first rider login, choose **"Allow all the time"** for location so tracking
-  continues when the phone is locked.
+- When the rider first goes on duty, Android asks for location: choose **"While using
+  the app"**. That is all tracking needs — it keeps going with the phone locked through
+  the "On Delivery" notification. FinMatrix never asks for "Allow all the time".
+- If the rider refused, their dashboard shows **Location off**; tapping it asks again,
+  or opens Settings once Android stops asking.
 
-If the admin map is empty: confirm a rider is logged in on a **real build**, is **on a
-route**, granted background location, and that deliveries have been geocoded.
+If a rider is not shown as tracking: confirm they are signed in on a **real build**, are
+**on duty**, and have allowed location (no **Location off** on their dashboard).
 
 ---
 

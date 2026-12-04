@@ -41,6 +41,7 @@ import {
   setRiderSeatLockedHandler,
 } from '../../utils/authEvents';
 import { clearTokens } from '../../utils/storageUtils';
+import { useStopTrackingOnSignOut } from '../../hooks/useStopTrackingOnSignOut';
 import { WAREHOUSE_ONLY_BUILD } from '../../utils/featureGates';
 import { resetSignInForm } from '../../screens/Auth/SignIn/signInSlice';
 import { resetSignUpForm } from '../../screens/Auth/SignUp/signUpSlice';
@@ -100,6 +101,9 @@ export const AppContainer: React.FC = () => {
     }
     wasAuthenticated.current = isAuthenticated;
   }, [isAuthenticated, isAppReady]);
+
+  // Signed out by any route → rider location tracking stops with the session.
+  useStopTrackingOnSignOut(isAuthenticated);
 
   // ─── Session restore on cold start (Consultant_Mobile fetchMe pattern):
   // stored token → GET /auth/me refreshes the user and the app opens on

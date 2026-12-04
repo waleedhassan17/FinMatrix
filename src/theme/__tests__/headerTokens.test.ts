@@ -1,4 +1,5 @@
-import { HEADER_BG, HEADER_NAVY, HEADER_RADIUS } from '../index';
+import * as theme from '../index';
+import { HEADER_BG, HEADER_NAVY } from '../index';
 import { AUTH } from '../../components/auth/authTokens';
 
 /**
@@ -8,7 +9,8 @@ import { AUTH } from '../../components/auth/authTokens';
  * three-stop app gradient), then — after the colour was fixed — a white sheen
  * and a 4px corner difference that still made them look unrelated. Both times
  * the cause was the same: the values lived in two places and nothing compared
- * them.
+ * them. Since 2026-12-05 there is no corner at all: every header, sign-in,
+ * admin and rider, ends in a straight edge.
  *
  * These also assert the tokens are actually exported. They are consumed inside
  * `StyleSheet.create` at module scope, so a missing export is a runtime
@@ -17,7 +19,6 @@ import { AUTH } from '../../components/auth/authTokens';
 describe('header tokens', () => {
   it('are exported and usable', () => {
     expect(typeof HEADER_BG).toBe('string');
-    expect(typeof HEADER_RADIUS).toBe('number');
     expect(Array.isArray(HEADER_NAVY)).toBe(true);
   });
 
@@ -25,8 +26,9 @@ describe('header tokens', () => {
     expect(HEADER_BG).toBe(AUTH.header.bg);
   });
 
-  it('use the same corner radius as the auth flow', () => {
-    expect(HEADER_RADIUS).toBe(AUTH.header.radius);
+  it('have no corner radius to drift: headers end in a straight edge', () => {
+    expect('HEADER_RADIUS' in theme).toBe(false);
+    expect('radius' in AUTH.header).toBe(false);
   });
 
   it('are flat — every gradient stop is the same colour', () => {

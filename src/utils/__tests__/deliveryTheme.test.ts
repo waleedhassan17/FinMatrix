@@ -91,7 +91,7 @@ describe('DP_BRAND contrast', () => {
    * without someone noticing:
    *
    *   • the "Pick Up Items" / "Start Delivery" button label, 15px/600
-   *   • the "GOOD AFTERNOON" greeting, 11px/600
+   *   • the "Good afternoon" greeting over the rider's name (bodySm)
    *
    * Anything ELSE that puts white text on a brand fill must use primaryDark.
    */

@@ -57,7 +57,7 @@ import RevenueTrendCard, { WINDOW_MONTHS } from './RevenueTrendCard';
 import TodayCard from './TodayCard';
 import { fetchDayToday, selectDaySummaryState } from '../Reports/DaySummary/daySummarySlice';
 import { dayShortLabel } from '../../models/daySummaryModel';
-import { THEME, HEADER_RADIUS } from '../../theme';
+import { THEME } from '../../theme';
 import { currencyPrefix } from '../../utils/currency';
 
 // Design-system tokens (see src/theme/theme.ts).
@@ -852,8 +852,6 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 22,
-    borderBottomLeftRadius: HEADER_RADIUS,
-    borderBottomRightRadius: HEADER_RADIUS,
     overflow: 'hidden',
   },
   headerTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },

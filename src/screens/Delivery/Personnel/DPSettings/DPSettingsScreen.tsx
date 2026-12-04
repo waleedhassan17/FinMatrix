@@ -164,7 +164,7 @@ const DPSettingsScreen: React.FC<Props> = ({ navigation }) => {
                 </View>
                 <View style={styles.actionTextWrap}>
                   <Text style={styles.actionLabel}>Password</Text>
-                  <Text style={styles.settingHint}>Ask your manager to reset it for you.</Text>
+                  <Text style={styles.settingHint}>Forgot it? Your manager can show it to you.</Text>
                 </View>
               </View>
             </View>

@@ -800,8 +800,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xs,
     paddingBottom: spacing.md,
     backgroundColor: HEADER_NAVY[0],
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
   },
   backBtn: { padding: spacing.xxs },
   back: { ...THEME.typography.displaySm, color: colors.actionGreen },

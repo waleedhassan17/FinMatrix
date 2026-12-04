@@ -36,7 +36,7 @@ import {
   type ViewStyle,
   type TextInputProps,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import appConfig from '../../../app.json';
 import { AUTH, AUTH_LINKS, type AuthTone } from './authTokens';
@@ -87,32 +87,44 @@ export const AuthLayout: React.FC<{
   refreshControl,
   legal = true,
   inlineActions = false,
-}) => (
-  <View style={s.root}>
-    <StatusBar barStyle="light-content" backgroundColor={AUTH.header.bg} />
-    <KeyboardAvoidingView
-      style={s.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {header}
-      <ScrollView
-        ref={scrollRef}
+}) => {
+  // Edge to edge, the page runs under the system navigation bar. A pinned
+  // footer clears it itself (AuthFooterBar's bottom SafeAreaView). Without one,
+  // the page's last line — Help · Privacy · Version — sat under the bar's
+  // buttons on 3-button navigation, so the page clears it instead.
+  const insets = useSafeAreaInsets();
+  const pinnedFooter = !inlineActions && !!footer;
+  return (
+    <View style={s.root}>
+      <StatusBar barStyle="light-content" backgroundColor={AUTH.header.bg} />
+      <KeyboardAvoidingView
         style={s.flex}
-        contentContainerStyle={[s.body, contentStyle]}
-        showsVerticalScrollIndicator={false}
-        refreshControl={refreshControl}
-        keyboardShouldPersistTaps="handled">
-        <View style={s.column}>{children}</View>
-        {inlineActions && footer ? (
-          <LayoutContext.Provider value={{ inline: true }}>
-            <View style={s.column}>{footer}</View>
-          </LayoutContext.Provider>
-        ) : null}
-        {legal ? <AuthLegal style={s.legalInPage} /> : null}
-      </ScrollView>
-      {!inlineActions ? footer : null}
-    </KeyboardAvoidingView>
-  </View>
-);
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        {header}
+        <ScrollView
+          ref={scrollRef}
+          style={s.flex}
+          contentContainerStyle={[
+            s.body,
+            pinnedFooter ? null : { paddingBottom: AUTH.space.lg + insets.bottom },
+            contentStyle,
+          ]}
+          showsVerticalScrollIndicator={false}
+          refreshControl={refreshControl}
+          keyboardShouldPersistTaps="handled">
+          <View style={s.column}>{children}</View>
+          {inlineActions && footer ? (
+            <LayoutContext.Provider value={{ inline: true }}>
+              <View style={s.column}>{footer}</View>
+            </LayoutContext.Provider>
+          ) : null}
+          {legal ? <AuthLegal style={s.legalInPage} /> : null}
+        </ScrollView>
+        {!inlineActions ? footer : null}
+      </KeyboardAvoidingView>
+    </View>
+  );
+};
 
 // ───────────────────────────────────────────────
 // Top bar + page title

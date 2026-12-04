@@ -2,6 +2,7 @@ package com.finmatrix
 
 import android.app.Application
 import android.content.res.Configuration
+import androidx.appcompat.app.AppCompatDelegate
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
@@ -39,6 +40,11 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
+    // FinMatrix has one, light, design. On a phone in dark mode the DayNight
+    // theme turned the native pieces dark (date pickers, alerts) and React
+    // Native picked a dark navigation-bar treatment over the white tab bars.
+    // Light, whatever the system setting.
+    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
     loadReactNative(this)
     ApplicationLifecycleDispatcher.onApplicationCreate(this)
   }

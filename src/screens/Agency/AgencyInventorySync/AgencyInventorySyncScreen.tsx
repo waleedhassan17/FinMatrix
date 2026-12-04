@@ -15,8 +15,7 @@ import {
   ActivityIndicator
 } from 'react-native';
 import { Alert } from '../../../utils/alert';
-import { Feather } from '@expo/vector-icons';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ReportContainer, ReportHeader } from '../../../components/reports/ReportUI';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -233,24 +232,20 @@ const AgencyInventorySyncScreen: React.FC = () => {
 
   if (!agency) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
+      <ReportContainer>
+        <ReportHeader title="Inventory sync" onBack={() => navigation.goBack()} />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
           <Text style={{ color: colors.textSecondary }}>Agency not found</Text>
         </View>
-      </SafeAreaView>
+      </ReportContainer>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} activeOpacity={0.7}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}><Feather name="arrow-left" size={17} color={colors.secondary} style={{ marginRight: 2 }} /><Text style={styles.backBtn}>Back</Text></View>
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>Inventory Sync</Text>
-        <View style={{ width: 60 }} />
-      </View>
+    <ReportContainer>
+      {/* The navy header every screen has. A white one here left the status
+          bar's white icons on a white strip, invisible. */}
+      <ReportHeader title="Inventory sync" onBack={() => navigation.goBack()} />
 
       {/* Agency name bar */}
       <View style={styles.agencyBar}>
@@ -339,7 +334,7 @@ const AgencyInventorySyncScreen: React.FC = () => {
           disabled: isSyncing || selectedCount === 0,
         }}
       />
-    </SafeAreaView>
+    </ReportContainer>
   );
 };
 
@@ -347,20 +342,6 @@ const AgencyInventorySyncScreen: React.FC = () => {
 // STYLES
 // ═══════════════════════════════════════════════════════
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xs,
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  backBtn: { ...typography.labelLg, color: colors.secondary },
-  headerTitle: { ...typography.h3, color: colors.textPrimary, flex: 1, textAlign: 'center' },
 
   agencyBar: {
     backgroundColor: colors.actionGreen + '0A',

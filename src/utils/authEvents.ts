@@ -71,11 +71,12 @@ export const emitCompanyStatusStale = () => {
   statusStaleHandler?.();
 };
 
-// ─── Rider seat locked (403 RIDER_SEAT_LOCKED) ───────────────────────────
+// ─── Rider seat locked (403 RIDER_SEAT_LOCKED / RIDER_DEACTIVATED) ───────
 // Fired when a rider's request is refused because the company's plan no longer
 // covers their seat (the owner downgraded, or the plan was changed while they
-// were signed in). There is nothing a rider can do in the app until a seat is
-// given back, so the handler signs them out and shows the server's message.
+// were signed in), or because the owner deactivated them. There is nothing a
+// rider can do in the app until the owner acts, so the handler signs them out
+// and shows the server's message.
 
 type RiderSeatLockedHandler = (message: string) => void;
 

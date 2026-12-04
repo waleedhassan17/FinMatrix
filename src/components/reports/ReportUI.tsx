@@ -26,7 +26,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import dayjs from 'dayjs';
 import { THEME } from '../../utils/theme';
-import { HEADER_NAVY, HEADER_RADIUS } from '../../theme';
+import { HEADER_NAVY } from '../../theme';
 import { CATEGORY_PALETTE } from '../../theme/theme';
 import { useAppSelector } from '../../hooks/useReduxHooks';
 import { selectActiveCompany } from '../../screens/Auth/companySlice';
@@ -1430,14 +1430,12 @@ export const reportContentStyle: ViewStyle = {
 const S = StyleSheet.create({
   container: { flex: 1, backgroundColor: T.colors.background },
 
-  // Header — navy gradient hero (matches the company dashboard)
+  // Header — flat navy, straight bottom edge, like the sign-in and rider
+  // headers. The top inset above it is ReportContainer's, in the same navy.
   header: {
     paddingHorizontal: T.spacing.md,
     paddingTop: T.spacing.sm + 2,
     paddingBottom: T.spacing.md + 2,
-    // Same corner as the auth header (AUTH.header.radius).
-    borderBottomLeftRadius: HEADER_RADIUS,
-    borderBottomRightRadius: HEADER_RADIUS,
     overflow: 'hidden',
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

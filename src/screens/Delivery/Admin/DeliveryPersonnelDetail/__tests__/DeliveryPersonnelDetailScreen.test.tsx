@@ -8,6 +8,7 @@ jest.mock('@react-navigation/native', () => ({
   useFocusEffect: (cb: () => void) => jest.requireActual('react').useEffect(cb, [cb]),
 }));
 jest.mock('../../../../../utils/alert', () => ({ Alert: { alert: jest.fn() } }));
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
 jest.mock('../../../../../hooks/useReduxHooks', () => ({
   useAppSelector: (): null => null,
   useAppDispatch: () => jest.fn(),
@@ -16,12 +17,15 @@ const mockDetail = jest.fn();
 const mockDeliveries = jest.fn();
 const mockUpdate = jest.fn();
 const mockToggle = jest.fn();
+const mockReset = jest.fn();
+const mockReveal = jest.fn();
 jest.mock('../../../../../networks/delivery/deliveryNetwork', () => ({
   getPersonnelDetailAPI: (...a: unknown[]) => mockDetail(...a),
   getDeliveriesAPI: (...a: unknown[]) => mockDeliveries(...a),
   updatePersonnelAPI: (...a: unknown[]) => mockUpdate(...a),
   togglePersonnelAvailabilityAPI: (...a: unknown[]) => mockToggle(...a),
-  resetPersonnelPasswordAPI: jest.fn(),
+  resetPersonnelPasswordAPI: (...a: unknown[]) => mockReset(...a),
+  revealPersonnelCredentialAPI: (...a: unknown[]) => mockReveal(...a),
 }));
 
 import React from 'react';
@@ -121,6 +125,51 @@ describe('Rider details', () => {
     expect(all).not.toContain('Deactivate');
     const toggle = tree.root.findAll(n => String(n.props.accessibilityLabel ?? '').startsWith('Set available') && n.props.disabled !== undefined)[0];
     expect(toggle.props.disabled).toBe(true);
+  });
+
+  // The owner forgot what the rider signs in with. Before, the only way back in
+  // was a reset; the server keeps an encrypted copy and an audited "show it".
+  it('shows the password the rider signs in with, without resetting it', async () => {
+    const tree = await render({ username: 'mpqyjn.munawar' });
+    expect(texts(tree)).not.toContain('Sign-in details');
+    mockReveal.mockResolvedValue({ userId: 'u1', username: 'mpqyjn.munawar', password: 'Kx7-pq2-Lm9' });
+
+    await press(tree, 'Show password');
+
+    expect(mockReveal).toHaveBeenCalledWith('u1');
+    expect(mockReset).not.toHaveBeenCalled();
+    const all = texts(tree);
+    expect(all).toContain('Sign-in details');
+    expect(all).toContain('mpqyjn.munawar');
+    expect(all).toContain('Kx7-pq2-Lm9');
+  });
+
+  it('says when no password is stored, rather than showing a blank to share', async () => {
+    const tree = await render({ username: 'mpqyjn.munawar' });
+    mockReveal.mockResolvedValue({ userId: 'u1', username: 'mpqyjn.munawar', password: null });
+
+    await press(tree, 'Show password');
+
+    expect(texts(tree)).toContain('Not stored — reset the password to issue a new one.');
+    expect(tree.root.findAll(n => n.props.title === 'Share')).toHaveLength(0);
+  });
+
+  it('asks before a reset, then shows the new password', async () => {
+    const tree = await render({ username: 'mpqyjn.munawar' });
+    mockReset.mockResolvedValue({ data: { credentials: { username: 'mpqyjn.munawar', password: 'Nw4-zt8-Qp1' } } });
+
+    await press(tree, 'Reset password');
+    expect(mockReset).not.toHaveBeenCalled();
+    expect(texts(tree)).toContain(
+      'Issue a new password for munawar? Their current one stops working, and they are signed out until you give them the new one.',
+    );
+    const confirm = tree.root.findAll(n => n.props.title === 'Reset Password' && n.props.variant === 'primary')[0];
+    await act(async () => { await confirm.props.onPress(); });
+
+    expect(mockReset).toHaveBeenCalledWith('u1');
+    const all = texts(tree);
+    expect(all).toContain('New password for munawar');
+    expect(all).toContain('Nw4-zt8-Qp1');
   });
 
   it('shows the error, with a way to retry, when the rider cannot be loaded', async () => {

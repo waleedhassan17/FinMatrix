@@ -122,7 +122,6 @@ export interface DummyDeliveryPerson {
   isAvailable?: boolean;
   totalDeliveries?: number;
   onTimeRate?: number;
-  password?: string;
   completedDeliveries?: number;
   rating?: number;
   currentLoad?: number;

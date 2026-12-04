@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { Alert } from '../../../utils/alert';
 import { Feather } from '@expo/vector-icons';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { HeaderAction, ReportContainer, ReportHeader } from '../../../components/reports/ReportUI';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
@@ -135,7 +135,8 @@ const VendorDetailScreen: React.FC = () => {
 
   if (!vendor) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
+      <ReportContainer>
+        <ReportHeader title="Vendor" onBack={() => navigation.goBack()} />
         <View style={styles.center}>
           {detailStatus === 'loading' ? (
             <Text style={styles.emptyText}>Loading vendor…</Text>
@@ -147,7 +148,7 @@ const VendorDetailScreen: React.FC = () => {
             </>
           )}
         </View>
-      </SafeAreaView>
+      </ReportContainer>
     );
   }
 
@@ -213,25 +214,22 @@ const VendorDetailScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} activeOpacity={0.7}>
-            <Feather name="arrow-left" size={24} color={colors.textPrimary} />
-          </TouchableOpacity>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.headerTitle} numberOfLines={1}>{vendor.name}</Text>
-            {!!vendor.code && <Text style={styles.headerCode}>Vendor ID {vendor.code}</Text>}
-          </View>
-        </View>
-        <CustomButton
-          title="Edit"
-          onPress={() => navigation.navigate('VendorForm', { vendorId: vendor.id })}
-          variant="secondary"
-          size="sm"
-        />
-      </View>
+    <ReportContainer>
+      {/* The navy header every other screen has, as on Customer. A white
+          header here also left the status bar's white icons on a white strip,
+          invisible, after the navy vendor list. */}
+      <ReportHeader
+        title={vendor.name}
+        subtitle={vendor.code ? `Vendor ID ${vendor.code}` : undefined}
+        onBack={() => navigation.goBack()}
+        right={
+          <HeaderAction
+            label="Edit"
+            icon="edit-2"
+            onPress={() => navigation.navigate('VendorForm', { vendorId: vendor.id })}
+          />
+        }
+      />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -329,7 +327,7 @@ const VendorDetailScreen: React.FC = () => {
           />
         )}
       </ScrollView>
-    </SafeAreaView>
+    </ReportContainer>
   );
 };
 
@@ -536,23 +534,6 @@ const InfoRow: React.FC<{ icon: string; label: string; value: string }> = ({ ico
 // STYLES
 // ═══════════════════════════════════════════════════════
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xs,
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  headerLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', marginRight: spacing.xs },
-  backBtn: { marginRight: spacing.xxs, padding: spacing.xxs / 2 },
-  backIcon: { ...typography.h1, color: colors.secondary, fontWeight: typography.labelLg.fontWeight },
-  headerTitle: { ...THEME.typography.h2, color: colors.textPrimary },
-  headerCode: { ...THEME.typography.labelMd, color: colors.textSecondary, marginTop: 2 },
   scrollContent: { paddingBottom: spacing.xxl },
 
   // ── Top Card ───────────────────────────────────
