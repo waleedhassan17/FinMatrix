@@ -4,6 +4,9 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
   <uses-permission android:name="android.permission.INTERNET"/>
+  <!-- Android 13+ hides the location service's "On Delivery" notification from
+       the notification shade unless the app holds this. See locationService. -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
   <!-- Nothing in FinMatrix records audio; expo-image-picker declares it by default. -->
   <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>

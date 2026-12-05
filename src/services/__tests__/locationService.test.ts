@@ -86,6 +86,132 @@ describe('locationService — asking for location', () => {
   });
 });
 
+// Android 13+ hides a foreground service's notification from the shade unless
+// the app holds POST_NOTIFICATIONS. The rider saw "GPS Active" and no "On
+// Delivery" notification, and Play's foreground-service review needs it seen.
+describe('locationService — the "On Delivery" notification', () => {
+  const RN = jest.requireActual('react-native') as typeof import('react-native');
+  const { PermissionsAndroid, Platform } = RN;
+  const POST = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
+  const original = {
+    OS: Object.getOwnPropertyDescriptor(Platform, 'OS')!,
+    Version: Object.getOwnPropertyDescriptor(Platform, 'Version')!,
+  };
+  const onAndroid = (version: number) => {
+    Object.defineProperty(Platform, 'OS', { get: () => 'android', configurable: true });
+    Object.defineProperty(Platform, 'Version', { get: () => version, configurable: true });
+  };
+  let check: jest.SpyInstance;
+  let request: jest.SpyInstance;
+
+  beforeEach(() => {
+    onAndroid(34);
+    (locationService as unknown as { _notificationsAsked: boolean })._notificationsAsked = false;
+    check = jest.spyOn(PermissionsAndroid, 'check').mockResolvedValue(false);
+    request = jest.spyOn(PermissionsAndroid, 'request').mockResolvedValue('granted');
+  });
+  afterEach(() => {
+    Object.defineProperty(Platform, 'OS', original.OS);
+    Object.defineProperty(Platform, 'Version', original.Version);
+    check.mockRestore();
+    request.mockRestore();
+    jest.useRealTimers();
+  });
+
+  it('asks to show notifications after location and before the service starts', async () => {
+    await locationService.startTracking();
+
+    expect(request).toHaveBeenCalledWith(POST);
+    const askedLocation = L.requestForegroundPermissionsAsync.mock.invocationCallOrder[0];
+    const askedNotifications = request.mock.invocationCallOrder[0];
+    const startedService = L.startLocationUpdatesAsync.mock.invocationCallOrder[0];
+    expect(askedLocation).toBeLessThan(askedNotifications);
+    expect(askedNotifications).toBeLessThan(startedService);
+    expect(locationService.serviceRunning).toBe(true);
+  });
+
+  it('does not ask when notifications are already allowed, or before Android 13', async () => {
+    check.mockResolvedValue(true);
+    await locationService.startTracking();
+    await locationService.stopAll();
+
+    onAndroid(32);
+    check.mockResolvedValue(false);
+    await locationService.startTracking();
+
+    expect(request).not.toHaveBeenCalled();
+    expect(L.startLocationUpdatesAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it('still shares location when notifications are refused, and asks once per run', async () => {
+    request.mockResolvedValue('denied');
+
+    await locationService.startTracking();
+    expect(locationService.isTracking).toBe(true);
+    expect(L.startLocationUpdatesAsync).toHaveBeenCalledTimes(1);
+
+    await locationService.stopAll();
+    await locationService.startTracking();
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries the service again when the first start is refused', async () => {
+    jest.useFakeTimers();
+    L.startLocationUpdatesAsync
+      .mockImplementationOnce(async () => { throw new Error('ForegroundServiceStartNotAllowed'); })
+      .mockImplementation(async () => { osTaskRunning = true; });
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const starting = locationService.startTracking();
+    await jest.advanceTimersByTimeAsync(5_000);
+    await starting;
+
+    expect(L.startLocationUpdatesAsync).toHaveBeenCalledTimes(2);
+    expect(osTaskRunning).toBe(true);
+    expect(locationService.serviceRunning).toBe(true);
+    warn.mockRestore();
+  });
+});
+
+describe('locationService — going off duty', () => {
+  it('leaves nothing running when duty ends while the service is starting', async () => {
+    let finish!: () => void;
+    L.startLocationUpdatesAsync.mockImplementation(
+      () => new Promise<void>(resolve => { finish = () => { osTaskRunning = true; resolve(); }; }),
+    );
+
+    const starting = locationService.startTracking();
+    for (let i = 0; i < 50 && !L.startLocationUpdatesAsync.mock.calls.length; i++) {
+      await Promise.resolve();
+    }
+    expect(L.startLocationUpdatesAsync).toHaveBeenCalled();
+
+    await locationService.stopTracking(); // the rider taps Off duty
+    finish();
+    await starting;
+
+    expect(osTaskRunning).toBe(false);
+    expect(locationService.isTracking).toBe(false);
+    expect(locationService.serviceRunning).toBe(false);
+  });
+
+  it('a delivery opened after going off duty still starts its own tracking', async () => {
+    let allow!: (p: Permission) => void;
+    L.requestForegroundPermissionsAsync.mockImplementationOnce(
+      () => new Promise<Permission>(resolve => { allow = resolve; }),
+    );
+
+    const dashboard = locationService.startTracking(); // on duty: dialog open
+    await locationService.stopTracking(); // off duty before answering
+    const delivery = locationService.startTracking(); // then opens a job
+    allow(answer('granted'));
+    await Promise.all([dashboard, delivery]);
+
+    expect(locationService.isTracking).toBe(true);
+    expect(osTaskRunning).toBe(true);
+  });
+});
+
 describe('locationService — signing out', () => {
   it('stops tracking however many screens hold it', async () => {
     // The dashboard (on duty) and an open delivery each hold the tracker.
